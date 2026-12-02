@@ -18,15 +18,21 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import _brand as B
-from _comum import (ASSINATURAS_PADRAO, autor_atual, carregar_dados, coletar_evidencias,
-                    detalhes_checklist, nome_item_checklist, parse_personas, resolver_versao)
+from _comum import (ASSINATURAS_PADRAO, VERSAO_RASCUNHO, autor_atual, carregar_dados,
+                    coletar_evidencias, detalhes_checklist, exigir_arquivo_fechado,
+                    item_marcado, nome_item_checklist, parse_personas, resolver_versao,
+                    rotulo_tipo_checklist, rotulo_versao)
 
 D = carregar_dados(sys.argv)
 
 ARQUIVO_SAIDA = D["arquivo_saida"]
 AUTOR = autor_atual(D.get("responsavel_tecnico"))
-VERSAO, BACKUP, HISTORICO = resolver_versao(ARQUIVO_SAIDA, D.get("changelog"), AUTOR)
+RASCUNHO = bool(D.get("rascunho"))
+exigir_arquivo_fechado(ARQUIVO_SAIDA)
+VERSAO, BACKUP, HISTORICO = resolver_versao(ARQUIVO_SAIDA, D.get("changelog"), AUTOR,
+                                            rascunho=RASCUNHO)
 DATA_GERACAO = HISTORICO[0]["data"]
+VERSAO_EXIBIDA = rotulo_versao(VERSAO)      # "Rascunho" ou o numero
 
 FUNCIONALIDADES     = D.get("funcionalidades", [])
 CHECKLIST           = D.get("checklist_deploy", {}) or {}
@@ -121,6 +127,8 @@ def build_func_card(idx, func):
     fid = "fc%d" % idx
     passos = "".join("<li>%s</li>" % h(p) for p in lista(func.get("passos")))
     corpo = '<div class="rotulo-inline">Passo a passo:</div><ol class="steps">%s</ol>' % passos
+    if lista(func.get("classes")):
+        corpo += rotulo("Classes envolvidas") + marcadores(lista(func["classes"]))
     obs = " ".join(v for v in (str(func.get("obs") or "").strip(),
                                 _AVISO_PERFIL.get(func.get("tipo_acesso", ""), "")) if v)
     if obs:
@@ -217,7 +225,8 @@ def build_homologacao():
 
 
 def build_historico(entradas):
-    linhas = [[h("v" + e["versao"]), h(e["data"]), h(e.get("autor", "")),
+    linhas = [[h(VERSAO_EXIBIDA if e["versao"] == VERSAO_RASCUNHO else "v" + e["versao"]),
+               h(e["data"]), h(e.get("autor", "")),
                "<br>".join(h(a) for a in (e.get("alteracoes") or ["—"]))]
               for e in reversed(entradas)]
     return tabela_dados(["Versão", "Data", "Autor", "Descrição da alteração"], linhas)
@@ -235,12 +244,12 @@ def build_deploy(checklist):
                     for r, v, mono in detalhes_checklist(it)]
         detalhe_html = ('<span class="ck-detail">%s</span>'
                         % " &nbsp;|&nbsp; ".join(detalhes)) if detalhes else ""
-        tipo = it.get("tipo", "")
+        marcado = ' checked="checked"' if item_marcado(checklist, it) else ""
         return ('<div class="ck-item"><label class="ck-label">'
-                '<input type="checkbox" class="ck-box" id="%s" onchange="ckSave(\'%s\')">'
+                '<input type="checkbox" class="ck-box" id="%s"%s onchange="ckSave(\'%s\')">'
                 '<span class="ck-badge">%s</span>'
                 '<span class="ck-name">%s</span>%s</label></div>'
-                % (cid, cid, h(B.LABEL_CHECKLIST.get(tipo, tipo)),
+                % (cid, marcado, cid, h(rotulo_tipo_checklist(it)),
                    h(nome_item_checklist(it)), detalhe_html))
 
     def grupo(titulo, itens):
@@ -336,7 +345,7 @@ CONTROLE = (
 ) % (tabela_kv([("Cliente", D.get("parceiro"), "Nome do cliente"),
                 ("Projeto", D.get("nome_customizacao"), "Nome do projeto"),
                 ("Tipo de documento", "Evidências de Entrega de Customização", ""),
-                ("Versão", VERSAO, ""), ("Data", DATA_GERACAO, ""),
+                ("Versão", VERSAO_EXIBIDA, ""), ("Data", DATA_GERACAO, ""),
                 ("Responsável", " — ".join(v for v in (AUTOR, EMAIL) if v), "Nome Sobrenome")]),
      build_historico(HISTORICO))
 
@@ -368,7 +377,7 @@ CAPA = (
     '</div></div>'
 ) % {"fundo": data_uri(B.CAPA_JPG),
      "projeto": h(D.get("nome_customizacao") or "< Nome do projeto >"),
-     "cliente": h(D.get("parceiro") or "< Nome do cliente >"), "versao": h(VERSAO),
+     "cliente": h(D.get("parceiro") or "< Nome do cliente >"), "versao": h(VERSAO_EXIBIDA),
      "data": DATA_GERACAO, "resp": h(AUTOR or "< Nome Sobrenome >")}
 
 CONTRACAPA = (
@@ -702,14 +711,14 @@ HTML = (
     '<meta charset="UTF-8">\n'
     '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
     '<meta name="doc-versao" content="%(versao)s">\n'
-    '<title>Evidências de Entrega — %(nome)s v%(versao)s</title>\n'
+    '<title>Evidências de Entrega — %(nome)s %(versao_titulo)s</title>\n'
     '<style>%(css)s</style>\n</head>\n<body>\n'
     '<div class="layout">\n'
     '<nav class="sidebar">\n'
     '<div class="sidebar-logo">%(logo)s'
     '<div class="s-brand">Evidências de entrega</div>'
     '<div class="s-title">%(nome)s</div>'
-    '<div class="s-meta">v%(versao)s · %(data)s</div></div>\n'
+    '<div class="s-meta">%(versao_titulo)s · %(data)s</div></div>\n'
     '<div class="nav">%(nav)s</div>\n'
     '%(export)s'
     '<button class="pdf-btn" type="button" onclick="window.print()">🖨️ Gerar PDF</button>\n'
@@ -718,6 +727,7 @@ HTML = (
     '</div>\n<script>%(jsconst)s%(js)s</script>\n</body>\n</html>'
 ) % {
     "versao": h(VERSAO), "nome": h(NOME), "css": CSS, "logo": B.LOGO_SVG,
+    "versao_titulo": h(VERSAO_EXIBIDA if RASCUNHO else "v" + VERSAO),
     "data": DATA_GERACAO, "nav": nav_html, "main": main_html,
     "capa": CAPA, "contracapa": CONTRACAPA, "js": JS, "jsconst": JS_CONST,
     # seta simples (U+2193): o glifo emoji U+2B07 falta em varias fontes
@@ -729,4 +739,4 @@ with open(ARQUIVO_SAIDA, "w", encoding="utf-8") as f:
     f.write(HTML)
 
 print(json.dumps({"arquivo": ARQUIVO_SAIDA, "versao": VERSAO, "backup": BACKUP,
-                  "evidencias_faltando": EVIDENCIAS_FALTANDO}))
+                  "rascunho": RASCUNHO, "evidencias_faltando": EVIDENCIAS_FALTANDO}))

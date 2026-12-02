@@ -31,6 +31,28 @@ Treinamento e Suporte · 07 Anexos · 08 Prazo de Garantia · Assinaturas.
 
 ---
 
+## Documento por fase (rascunho)
+
+O documento pode ser montado **fase a fase**, em Módulo Java ou Addon. Durante o
+desenvolvimento ele é um **rascunho**: sem número de versão, sem backup e sem histórico. A
+versão nasce quando o documento é entregue ao cliente (`1.0`), e daí em diante cada
+geração é uma versão nova.
+
+O texto do documento fica em uma pasta versionada por documento (`metadados.json` e um
+`fases/<fase>.json` por fase, de modo que duas pessoas em fases diferentes não conflitam).
+As imagens de evidência e o arquivo gerado ficam locais e podem ser regerados.
+
+- No HTML, a fase seguinte **continua do arquivo exportado**: status, imagens, legendas e
+  checklist marcados voltam para a pasta antes de regerar.
+- No DOCX não há como reimportar edições do Word; elas se perdem a cada fase até a
+  finalização. Arquivo aberto no Word: o script para e pede para fechar.
+- Importadores para o que o projeto já mantém em Markdown: passos manuais de deploy,
+  pontos de atenção cujo destino é a entrega e registros de evidência por fase.
+
+Detalhes e fluxo no `SKILL.md`, seção "Documento por fase (rascunho)".
+
+---
+
 ## Evidências de homologação
 
 As capturas entram pelo `dados.json`, em `funcionalidades[].testes[].evidencias`, e
@@ -68,12 +90,18 @@ sankhya-doc-entrega/
 │   └── design-system.md        Paleta, tipografia, regra HTML × DOCX, template
 └── scripts/
     ├── _brand.py               Cores, tipografia, logo SVG e metadados de tipo
-    ├── _comum.py               Entrada, versionamento, histórico, assinaturas
+    ├── _comum.py               Entrada, validação, versionamento, rascunho, assinaturas
+    ├── _markdown.py            Leitura de tabelas Markdown (importadores)
     ├── gerar_html.py           dados.json → .html
     ├── gerar_docx.py           dados.json → .docx
+    ├── montar_dados.py         Pasta do documento (metadados + fases) → dados.json
+    ├── importar_estado_html.py HTML exportado → pasta do documento (status, imagens, checklist)
+    ├── importar_passos.py      Passos manuais e pontos de atenção (.md) → checklist
+    ├── importar_evidencias.py  Registros de evidência por fase (.md) → testes
     ├── ler_escopo.py           Extrai texto de .md/.txt/.docx/.pdf
     ├── revisar_texto.py        Lint de linguagem — trava a geração
-    └── test_geracao.py         Auto-teste dos geradores
+    ├── test_geracao.py         Auto-teste dos geradores
+    └── test_importadores.py    Auto-teste do rascunho e dos importadores
 ```
 
 ---
@@ -125,6 +153,9 @@ Primeira geração é `v1.0`; regerar sobe o minor, faz backup do anterior como
 que aparece como tabela no documento. HTML e DOCX do mesmo módulo versionam de forma
 independente.
 
+O **rascunho** não entra nessa conta (ver "Documento por fase"). Os tipos do checklist de
+deploy são uma lista fechada, com `passo_manual` e `outro` (com `rotulo`) para o resto.
+
 ---
 
 ## Ativação
@@ -152,6 +183,7 @@ O HTML não depende de nada além da stdlib.
 
 ```bash
 python scripts/test_geracao.py          # geradores HTML e DOCX
+python scripts/test_importadores.py     # rascunho, pasta do documento e importadores
 python scripts/revisar_texto.py --autoteste   # regras do lint de linguagem
 ```
 

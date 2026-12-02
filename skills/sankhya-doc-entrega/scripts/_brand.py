@@ -74,4 +74,5 @@ LABEL_CHECKLIST = {"tela_adicional": "Tela Adicional", "parametro": "Parâmetro 
                    "script_sql": "Script DDL", "acao": "Botão de Ação",
                    "servico": "Serviço", "evento": "Evento", "job": "Job",
                    "regra": "Regra", "jar": "Deploy JAR", "dashboard": "Dashboard",
-                   "relatorio": "Relatório"}
+                   "relatorio": "Relatório", "passo_manual": "Passo manual",
+                   "outro": "Outro"}

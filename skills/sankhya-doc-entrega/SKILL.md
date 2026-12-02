@@ -7,7 +7,9 @@ description: >
   "gerar documentação Sankhya", ou qualquer variação de geração automática de documento
   de entrega para projetos Java Sankhya OM. Gera em dois formatos, à escolha do usuário:
   HTML interativo (colapsáveis, homologação com evidências, checklist de deploy) ou
-  DOCX Word (editável, com tabela de identificação e bloco de assinaturas).
+  DOCX Word (editável, com tabela de identificação e bloco de assinaturas). Também monta
+  o documento por fase, como rascunho sem versão, quando a skill de condução do
+  desenvolvimento pede ou o usuário diz "atualizar o rascunho do documento de entrega".
 ---
 
 # Gerador de Documento de Entrega de Desenvolvimento
@@ -51,6 +53,68 @@ O script cuida de versionamento, backup, histórico, paleta e logo. Ele imprime
 
 ---
 
+## Documento por fase (rascunho)
+
+Dois modos de uso, e a escolha é do projeto (a skill de condução grava no `CLAUDE.md`
+a linha `Documento de entrega: por fase, <HTML|DOCX>` ou `no final`):
+
+- **No final** (padrão): uma geração só, com todas as etapas abaixo.
+- **Por fase**: a cada fase o documento ganha o que a fase entregou. Vale para Módulo
+  Java e para Addon. Siga esta seção e consulte as etapas só para o que ela mandar.
+
+**Onde fica cada coisa.** Uma pasta por documento (uma por rotina, se o addon tiver
+documentos separados), por exemplo `docs/entrega/<rotina>/`:
+
+| Arquivo | Conteúdo | No git? |
+|---|---|---|
+| `metadados.json` | Campos comuns (`parceiro`, `nome_customizacao`, `arquivo_saida`, `formato`, `pasta_evidencias`, classes ou pacotes que o documento cobre) | Sim |
+| `fases/<fase>.json` | O que a fase acrescenta: `funcionalidades` (com `testes` e `classes`), `checklist_deploy`, `limitacoes_gerais`, `observacoes` | Sim, um arquivo por fase: dois devs não conflitam |
+| Imagens de evidência | `pasta_evidencias` (por padrão `Documentacao/evidencias`) | Não: ficam locais |
+| HTML ou DOCX gerado | `arquivo_saida` | Não no rascunho: é saída, qualquer um regera |
+
+O texto fica versionado e as imagens, locais: perder a pasta local custa só as imagens.
+Contatos e assinaturas do cliente não entram no `metadados.json`: perguntar na
+finalização.
+
+**A cada fase:**
+
+1. Pasta nova: faça as perguntas da Etapa 1 **uma vez** e grave `metadados.json`, com o
+   formato escolhido (`html` ou `docx`) e as classes ou pacotes que o documento cobre.
+   Pasta existente: **não repita** as perguntas; o chamador informa a fase e as classes.
+2. Analise **só as classes da fase** (Etapa 2 restrita à lista) e grave
+   `fases/<fase>.json`. Fase nova entra no fim, porque o teste é achado pelo id
+   `hom-fc<N>-<M>` (N-ésima funcionalidade, M-ésimo teste).
+3. **Continue do arquivo anterior.** Se o HTML do documento já existe, rode antes:
+   `python {SKILL_DIR}/scripts/importar_estado_html.py <pasta> <arquivo.html>`. Ele grava
+   no `fases/*.json` o que a pessoa fez no navegador (status, imagens, legendas) e no
+   `metadados.json` os itens do checklist marcados. Sem isso, regerar apaga o que foi
+   feito no HTML. Não oriente o usuário a exportar: ele já sabe que o que adiciona precisa
+   ser exportado e substituído no arquivo.
+4. Monte e gere: `python {SKILL_DIR}/scripts/montar_dados.py <pasta> <scratchpad>/dados.json --rascunho`,
+   depois o lint da Etapa 6.5 e `gerar_html.py` ou `gerar_docx.py` sobre esse `dados.json`.
+   A saída traz `"versao": "rascunho"` e `"rascunho": true`.
+5. Evidências da fase: Etapa 6.6, gravando na `pasta_evidencias` e declarando no
+   `fases/<fase>.json`. O formato já foi decidido: **não pergunte de novo**.
+
+**Rascunho não tem versão, backup nem histórico.** O arquivo é só reescrito. A versão
+nasce quando o documento é **entregue ao cliente**: rode `montar_dados.py` **sem**
+`--rascunho`; a geração sai como `1.0`, e dali em diante cada geração é uma versão nova,
+com backup e histórico. Depois da primeira entrega o rascunho é recusado, para não
+sobrescrever a versão do cliente.
+
+**DOCX.** Não há como reimportar o que foi editado no Word. Avise **uma vez**, ao
+escolher o formato, que edições feitas no Word antes da finalização se perdem a cada
+fase. Se o arquivo estiver aberto no Word, o script para e pede para fechá-lo: repasse o
+pedido ao usuário e rode de novo quando ele confirmar.
+
+**Projeto que já registra evidências por fase em `.md` e imagens** (`docs/evidencias/`,
+linha `Evidências:` do `CLAUDE.md`): não é preciso mudar o projeto. Para montar o
+documento, use `python {SKILL_DIR}/scripts/importar_evidencias.py <INDEX.md>`: ele
+converte as tabelas de cenários dos registros de fase em testes (o que não tem tabela sai
+em `avisos`) e indica a pasta das imagens, que serve de `pasta_evidencias`.
+
+---
+
 ## Etapa 0 — Pasta raiz e formato
 
 Exiba o diretório atual e confirme:
@@ -84,19 +148,23 @@ Faça as perguntas abertas em **uma única mensagem numerada** — não uma por 
 > 3. Nome da pasta da demanda no projeto? (ex.: `DEM-1234`)
 > 4. Nome da customização entregue? (ex.: `Pesagem de Entrada`)
 > 5. Caminho de acesso no sistema? (ex.: `Menu › Beneficiamento › BEN — Pesagem de Entrada`)
-> 6. Pasta com os `.java` deste módulo — pode ser relativa à raiz.
+> 6. Pasta(s) com os `.java` deste documento, uma ou mais, relativas à raiz. Em addon com
+>    mais de uma rotina, diga quais pacotes ou classes este documento cobre.
 > 7. Documento de escopo funcional (`.docx`, `.pdf`, `.md`)? Responda `não` se não houver.
 > 8. Quem desenvolveu? Se houve passagem de responsabilidade: `Dev A → Dev B (a partir da v1.1)`.
 > 9. E-mail e telefone de contato do responsável (vão para o controle do documento e a contracapa)?
 > 10. Quem solicitou a demanda na Sankhya (GP, analista, CS…) e quem foi o contato no parceiro?
 > 11. Módulo / área do ERP onde fica a customização (ex.: `Financeiro`, `Beneficiamento`)?
 > 12. Cidade para a linha de assinatura? Responda `não` para deixar em branco.
+> 13. Agrupar as funcionalidades por **classe** (padrão) ou por **tela** (`menu.xml`)? Em
+>     addon com muitas classes o cliente reconhece telas e rotinas, não classes: sugira tela.
 
 O autor de cada versão no histórico é o último nome da resposta 8 (`Dev B`), sem o
 parêntese.
 
-Antes de prosseguir, **valide que `PASTA_FONTES` existe** (`PASTA_RAIZ + '/' + resposta 6`).
-Se não existir, pergunte de novo em vez de seguir e falhar depois.
+Antes de prosseguir, **valide que cada pasta de `PASTA_FONTES` existe**
+(`PASTA_RAIZ + '/' + resposta 6`). Se alguma não existir, pergunte de novo em vez de
+seguir e falhar depois.
 
 Se `INCLUIR_ASSINATURAS`, pergunte também as personas (uma por linha, `Nome — Função`).
 Aceite lista vazia: os dois formatos caem nos cinco papéis do modelo (Líder do Projeto,
@@ -106,17 +174,23 @@ Se o usuário já tiver os dados de treinamento (data, público, material, conta
 suporte) ou da homologação (responsável, data, resultado, pendências), registre. Não
 insista: sem eles o modelo sai com os placeholders para o cliente preencher.
 
-Se o documento já existe (regeração), pergunte:
+Se o documento já existe **e já foi entregue ao cliente** (há versão no histórico),
+pergunte:
 
 > "O que mudou nesta versão? Liste as alterações, uma por linha."
 
-Guarde como `CHANGELOG` (lista de strings). Na primeira geração deixe vazio.
+Guarde como `CHANGELOG` (lista de strings). Na primeira geração deixe vazio. Se o projeto
+tem `docs/entregas.md`, proponha como resposta as linhas registradas desde a entrega
+anterior e peça confirmação. Rascunho não tem changelog.
 
 ---
 
 ## Etapa 2 — Análise dos fontes Java
 
-Leia **todos os `.java`** sob `PASTA_FONTES` recursivamente (Glob + Read). O módulo pode
+Leia **todos os `.java`** sob as pastas de `PASTA_FONTES` recursivamente (Glob + Read), ou,
+quando o documento cobre só alguns pacotes ou classes (ou no modo por fase), **só esses**.
+Em regeração, releia as classes alteradas desde a geração anterior e aproveite o resto
+dos arquivos de fase. O módulo pode
 ser **Addon Studio** (classes anotadas) ou **Módulo Java** (classes que implementam as
 interfaces do MGE) — documente as duas famílias, que convivem no mesmo repositório.
 Classifique conforme `references/analise-fontes.md`:
@@ -136,7 +210,16 @@ aplicação** que carrega a lógica — um por domínio de negócio —, e os m�
 expõe viram `passos`. Sem essa camada, agrupe as operações da borda por domínio. As
 demais anotações seguem a regra normal: uma classe, uma entrada.
 
-Para cada classe não-External, monte uma entrada em `funcionalidades`:
+**Agrupar por tela (resposta 13).** Em vez de uma entrada por classe, monte uma entrada
+por **tela ou rotina** do `menu.xml` que o documento cobre: o `titulo` é o nome da tela,
+os `passos` descrevem o fluxo do ponto de vista de quem opera, e as classes que a
+sustentam entram em `classes` (lista de nomes simples, impressa como "Classes
+envolvidas"). Quem decide quais classes pertencem a cada tela é o usuário: o `menu.xml`
+não amarra a classe à tela, então confirme a lista em vez de adivinhar. As classes que
+nenhuma tela usa (Listener, Job) viram entradas próprias.
+
+Para cada classe não-External (ou tela, se agrupar por tela), monte uma entrada em
+`funcionalidades`:
 
 - `titulo` — nome funcional descritivo (sem SQL, sem nome de tabela)
 - `tipo` — conforme a tabela acima
@@ -252,6 +335,32 @@ Ao indicar a funcionalidade correspondente para `tela_adicional`, `dashboard` ou
 `relatorio`, defina o `tipo_acesso` da entrada em `funcionalidades`.
 
 Ao final: *"Há itens não detectados automaticamente? (parâmetros, scripts, telas)"*
+
+### 3.5 Passos manuais e pontos do projeto
+
+**Tipos do checklist.** A lista é fechada: `tela_adicional`, `parametro`, `script_sql`,
+`acao`, `servico`, `evento`, `job`, `regra`, `jar`, `dashboard`, `relatorio`,
+`passo_manual` e `outro` (com o campo `rotulo` com o nome do tipo). O gerador **recusa**
+tipo fora da lista, com a lista de itens inválidos na mensagem.
+
+**Passos manuais.** Muitos projetos mantêm em Markdown a lista viva de passos que o
+deploy não faz sozinho (configuração de tela, permissão, preferência, filtro salvo). Se
+existir `docs/deploy-passos-manuais.md` (ou o arquivo que o `CLAUDE.md` indicar), não
+copie à mão:
+
+```bash
+python {SKILL_DIR}/scripts/importar_passos.py docs/deploy-passos-manuais.md --pontos docs/pontos-de-atencao.md
+```
+
+A tabela com a coluna `Passo` vira itens `passo_manual` (campos `nome`, `onde`,
+`descricao`, `observacao`) e entra no checklist; "Quando" com "antes" ou "pré" vai para
+`pre_requisitos`, o resto para `pos_deploy`. O script já tira o markdown e troca o
+travessão por vírgula, para o lint da Etapa 6.5 não barrar.
+
+**Pontos de atenção.** `pontos_entrega` traz as linhas cujo destino é a entrega. Muitas são
+técnicas demais para o cliente: **resuma em linguagem funcional** em `observacoes` ou
+`limitacoes_gerais`, e deixe de fora o que só interessa a quem desenvolve. Não inclua
+achado de review nem detalhe de segurança.
 
 ---
 
@@ -427,9 +536,12 @@ não nesta:
 A coleta é conveniência. O documento nunca depende dela — sem evidência o bloco de
 homologação sai em branco, do jeito que sempre saiu.
 
-Grave em `{PASTA_DEMANDA}/Documentacao/evidencias/`, um arquivo por caso, nomeado
-`hom-fc{N}-{M}.png` (`N` = posição da funcionalidade, `M` = posição do teste).
-Preencha `evidencias` e `status` de cada teste no `dados.json`.
+Grave em `{PASTA_DEMANDA}/Documentacao/evidencias/` (ou na `pasta_evidencias` do
+`metadados.json`), um arquivo por caso, nomeado `hom-fc{N}-{M}.png` (`N` = posição da
+funcionalidade, `M` = posição do teste). Preencha `evidencias` e `status` de cada teste
+no `dados.json` (no modo por fase, no `fases/<fase>.json`). Imagens organizadas de outro
+jeito, como as de um registro por fase, valem do mesmo modo: o `arquivo` de cada
+evidência é só o caminho relativo à pasta de evidências.
 
 **Cenário negativo grava dado na base.** Confirme com o usuário antes de disparar
 qualquer ação de escrita, e trabalhe em base de teste.
@@ -454,6 +566,10 @@ Grave o `dados.json` (contrato abaixo) e execute o script do formato escolhido:
 python {SKILL_DIR}/scripts/gerar_html.py /caminho/dados.json
 python {SKILL_DIR}/scripts/gerar_docx.py /caminho/dados.json
 ```
+
+Os scripts validam o `dados.json` (tipos do checklist) e, se o arquivo de saída estiver
+aberto em outro programa (o Word, por exemplo), **param com a mensagem** "Feche o
+arquivo e rode de novo". Repasse o pedido ao usuário, espere a confirmação e rode de novo.
 
 **Sumário do DOCX:** com Word instalado (Windows), o script abre o arquivo em segundo
 plano, atualiza o sumário e salva (`"sumario_atualizado": true`, alguns segundos). Sem
@@ -491,6 +607,7 @@ esse clique; é o usuário quem decide o momento.
   "objetivo": "...",                   // 03 Descrição da customização
   "changelog": ["Ajuste na tolerância de peso."],   // [] na primeira geração
   "limitacoes_gerais": ["..."],
+  "rascunho": false,                   // true = documento por fase, sem versão (ver acima)
   "incluir_homologacao": true,
   "incluir_assinaturas": true,
   "assinaturas": ["Roberto Mendes — Líder do Projeto"],   // [] = 5 papéis do modelo
@@ -508,6 +625,7 @@ esse clique; é o usuário quem decide o momento.
       "dicas": ["Confira a tara antes de calcular."],
       "limitacoes": "Irreversível após o encerramento.",
       "tipo_acesso": "tela",           // relatorio | tela | dashboard | ""
+      "classes": ["CalculoPesoController"],   // opcional: "Classes envolvidas" (por tela)
       "testes": [{
         "nome": "...",
         "esperado": "...",
@@ -527,8 +645,12 @@ esse clique; é o usuário quem decide o momento.
       { "tipo": "acao", "nome_exibicao": "Calcular X", "entidade": "AD_X",
         "tipo_sankhya": "AcaoRotinaJava", "classe": "br.com...", "perfis": "" },
       { "tipo": "jar", "arquivo": "id2009x-1.0.0.jar", "caminho_servidor": "" },
-      { "tipo": "dashboard", "arquivo": "id2009x.zip", "observacao": "" }
-    ]
+      { "tipo": "dashboard", "arquivo": "id2009x.zip", "observacao": "" },
+      { "tipo": "passo_manual", "nome": "Criar a aba", "onde": "Produtos > Configuração da Tela",
+        "descricao": "Arrastar os campos KMBS_.", "observacao": "Origem: D7" },
+      { "tipo": "outro", "rotulo": "Treinamento", "nome": "Treinar a equipe de compras" }
+    ],
+    "marcados": ["Calcular X"]         // itens já marcados (o importar_estado_html grava)
   }
 }
 ```
@@ -552,11 +674,16 @@ primeira geração é `1.0`; se o arquivo já existe, sobe o minor, renomeia o a
 renderizado como tabela no documento. HTML e DOCX do mesmo módulo têm versões
 independentes.
 
+**Rascunho** (`"rascunho": true`) não entra nessa conta: não ganha número, não faz backup
+e não grava histórico. A primeira geração sem rascunho depois dele é a `1.0`, e o rascunho
+é recusado depois da primeira entrega. A versão marca o que foi **entregue ao cliente**,
+não o que foi montado durante o desenvolvimento.
+
 ---
 
 ## Etapa 8 — Retorno ao usuário
 
-Informe: arquivo gerado · versão · backup da versão anterior (se houve) · lista numerada
+Informe: arquivo gerado · versão (ou "rascunho") · backup da versão anterior (se houve) · lista numerada
 das funcionalidades documentadas · total de testes por funcionalidade (se houve
 homologação) · total de evidências embutidas (se houve coleta).
 
@@ -564,7 +691,9 @@ Se o script devolveu `evidencias_faltando`, liste caso a caso o que não entrou 
 documento e pergunte se o usuário quer capturar de novo ou seguir assim.
 
 Se `FORMATO = html` **e** `INCLUIR_HOMOLOGACAO`, exiba também — pulando os passos que a
-coleta da Etapa 6.6 já cobriu:
+coleta da Etapa 6.6 já cobriu. **No modo por fase, não exiba:** o usuário já conhece o
+procedimento de exportar e substituir o arquivo, e o próximo passo importa o estado do HTML
+sozinho.
 
 > **Como usar o bloco de Homologação:**
 >
@@ -584,11 +713,15 @@ Após mexer nos scripts, rode o auto-teste:
 
 ```bash
 python {SKILL_DIR}/scripts/test_geracao.py
+python {SKILL_DIR}/scripts/test_importadores.py
 ```
 
-Ele gera HTML e DOCX de exemplo em diretório temporário e valida escape, paleta,
+O primeiro gera HTML e DOCX de exemplo em diretório temporário e valida escape, paleta,
 versionamento, backup, histórico, o preenchimento do modelo v.4 (capa, controle,
-seções, assinaturas) e as evidências embutidas nos dois formatos.
+seções, assinaturas) e as evidências embutidas nos dois formatos. O segundo valida o
+rascunho (sem versão, 1.0 na primeira entrega, recusado depois dela), os tipos do
+checklist, a montagem da pasta do documento, o ciclo "continuar do HTML exportado" e os
+importadores de passos, pontos e evidências.
 
 **Modelo novo da DS:** troque `assets/modelo-entrega-v4.docx`. O `gerar_docx.py` acha os
 pontos de preenchimento pelo texto dos rótulos e placeholders do modelo (ex.: tabela com

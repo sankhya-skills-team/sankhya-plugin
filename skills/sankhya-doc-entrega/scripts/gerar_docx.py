@@ -22,9 +22,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import _brand as B
-from _comum import (ASSINATURAS_PADRAO, autor_atual, carregar_dados, coletar_evidencias,
-                    detalhes_checklist, garantir, nome_item_checklist, parse_personas,
-                    resolver_versao)
+from _comum import (ASSINATURAS_PADRAO, VERSAO_RASCUNHO, autor_atual, carregar_dados,
+                    coletar_evidencias, detalhes_checklist, exigir_arquivo_fechado,
+                    garantir, item_marcado, nome_item_checklist, parse_personas,
+                    resolver_versao, rotulo_tipo_checklist, rotulo_versao)
 
 garantir("docx", "python-docx")
 
@@ -37,8 +38,12 @@ D = carregar_dados(sys.argv)
 
 ARQUIVO_SAIDA = D["arquivo_saida"]
 AUTOR = autor_atual(D.get("responsavel_tecnico"))
-VERSAO, BACKUP, HISTORICO = resolver_versao(ARQUIVO_SAIDA, D.get("changelog"), AUTOR)
+RASCUNHO = bool(D.get("rascunho"))
+exigir_arquivo_fechado(ARQUIVO_SAIDA)
+VERSAO, BACKUP, HISTORICO = resolver_versao(ARQUIVO_SAIDA, D.get("changelog"), AUTOR,
+                                            rascunho=RASCUNHO)
 DATA_GERACAO = HISTORICO[0]["data"]
+VERSAO_EXIBIDA = rotulo_versao(VERSAO)      # "Rascunho" ou o numero
 
 FUNCIONALIDADES = D.get("funcionalidades", [])
 CHECKLIST = D.get("checklist_deploy", {}) or {}
@@ -291,7 +296,7 @@ definir_texto(paragrafo("< Nome do projeto >", "SkCapaLinha2"),
 
 for tc in tabela("< Nome do cliente >").iter(qn("w:tc")):
     rotulo_capa, p_valor = texto(tc.findall(qn("w:p"))[0]), tc.findall(qn("w:p"))[1]
-    valor = {"CLIENTE": D.get("parceiro"), "VERSÃO": VERSAO, "DATA": DATA_GERACAO,
+    valor = {"CLIENTE": D.get("parceiro"), "VERSÃO": VERSAO_EXIBIDA, "DATA": DATA_GERACAO,
              "RESPONSÁVEL": AUTOR}.get(rotulo_capa)
     if valor:
         definir_texto(p_valor, valor)
@@ -300,7 +305,7 @@ email = D.get("email_responsavel", "")
 preencher_chave_valor(tabela("TIPO DE DOCUMENTO"), {
     "CLIENTE": D.get("parceiro"),
     "PROJETO": D.get("nome_customizacao"),
-    "VERSÃO": VERSAO,
+    "VERSÃO": VERSAO_EXIBIDA,
     "DATA": DATA_GERACAO,
     "RESPONSÁVEL": " — ".join(v for v in (AUTOR, email) if v),
 })
@@ -309,7 +314,7 @@ preencher_chave_valor(tabela("TIPO DE DOCUMENTO"), {
 hist_modelo = tabela("DESCRIÇÃO DA ALTERAÇÃO")
 hist_modelo.addprevious(tabela_dados(
     [("Versão", 0.118), ("Data", 0.172), ("Autor", 0.248), ("Descrição da alteração", 0.462)],
-    [[e["versao"], e["data"], e.get("autor", ""), e.get("alteracoes") or ["—"]]
+    [[rotulo_versao(e["versao"]), e["data"], e.get("autor", ""), e.get("alteracoes") or ["—"]]
      for e in reversed(HISTORICO)]))
 remover(hist_modelo)
 
@@ -348,6 +353,8 @@ def bloco_funcionalidade(func):
     # "Funcionalidade:" | " <titulo>. " | "Passo a passo:" -- troca so o meio.
     p_func.findall(qn("w:r"))[1].find(qn("w:t")).text = " %s. " % func.get("titulo", "")
     blocos = [rotulo(meta["badge"]), p_func] + passos_numerados(func.get("passos"))
+    if lista(func.get("classes")):
+        blocos += [rotulo("Classes envolvidas")] + marcadores(func["classes"])
 
     obs = " ".join(v for v in (str(func.get("obs") or "").strip(),
                                 _AVISO_PERFIL.get(func.get("tipo_acesso", ""), "")) if v)
@@ -450,7 +457,7 @@ def legenda(valor):
 def tabela_checklist(itens):
     return tabela_dados(
         [("OK", 0.07), ("Tipo", 0.17), ("Item", 0.28), ("Detalhes", 0.48)],
-        [["( )", B.LABEL_CHECKLIST.get(i.get("tipo", ""), i.get("tipo", "")),
+        [["(X)" if item_marcado(CHECKLIST, i) else "( )", rotulo_tipo_checklist(i),
           nome_item_checklist(i),
           ["%s: %s" % (r, v) if r else v for r, v, _m in detalhes_checklist(i)] or [""]]
          for i in itens])
@@ -570,5 +577,5 @@ if not SUMARIO_ATUALIZADO:
     doc.save(ARQUIVO_SAIDA)
 
 print(json.dumps({"arquivo": ARQUIVO_SAIDA, "versao": VERSAO, "backup": BACKUP,
-                  "evidencias_faltando": EVIDENCIAS_FALTANDO,
+                  "rascunho": RASCUNHO, "evidencias_faltando": EVIDENCIAS_FALTANDO,
                   "sumario_atualizado": SUMARIO_ATUALIZADO}))

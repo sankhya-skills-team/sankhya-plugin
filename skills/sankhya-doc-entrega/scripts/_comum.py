@@ -1,7 +1,8 @@
 """Utilitarios compartilhados entre gerar_html.py e gerar_docx.py.
 
-Cuida de: leitura do JSON de entrada, versionamento/backup do documento
-anterior e historico de versoes. Sem dependencias externas.
+Cuida de: leitura e validacao do JSON de entrada, versionamento/backup do
+documento anterior, historico de versoes e rascunho (documento em construcao
+por fase, sem versao). Sem dependencias externas.
 """
 
 import json
@@ -11,7 +12,18 @@ import subprocess
 import sys
 from datetime import date
 
+import _brand as B
+
 HISTORICO = ".historico-entregas.json"
+
+# O rascunho e o documento montado fase a fase: so ganha versao quando e
+# entregue ao cliente. Ate la o arquivo e reescrito, sem backup nem historico.
+VERSAO_RASCUNHO = "rascunho"
+ROTULO_RASCUNHO = "Rascunho"
+
+# Tipos aceitos nos itens do checklist de deploy. Tipo fora da lista nao e
+# aceito: use "outro" com o campo "rotulo".
+TIPOS_CHECKLIST = frozenset(B.LABEL_CHECKLIST)
 
 # Papeis das assinaturas quando o dados.json nao informa nenhuma: os cinco do
 # modelo DS v.4, na ordem da grade (duas colunas). Ficam aqui, e nao em cada
@@ -24,11 +36,79 @@ ASSINATURAS_PADRAO = [{"nome": "", "funcao": f} for f in (
 # ── Entrada ────────────────────────────────────────────────────────
 
 def carregar_dados(argv):
-    """Le o JSON de entrada informado na linha de comando."""
+    """Le o JSON de entrada informado na linha de comando e o valida."""
     if len(argv) < 2:
         sys.exit("uso: python %s <dados.json>" % os.path.basename(argv[0]))
     with open(argv[1], encoding="utf-8") as f:
-        return json.load(f)
+        dados = json.load(f)
+    problemas = validar_dados(dados)
+    if problemas:
+        sys.exit("dados.json inválido:\n- " + "\n- ".join(problemas))
+    return dados
+
+
+def validar_dados(dados):
+    """Lista de problemas do dados.json (vazia quando esta valido).
+
+    Hoje valida o checklist de deploy: tipo desconhecido saia no documento com
+    o texto digitado, sem rotulo nem aviso. Agora o tipo precisa estar na lista
+    ou ser "outro" com "rotulo".
+    """
+    problemas = []
+    checklist = dados.get("checklist_deploy") or {}
+    for grupo in ("pre_requisitos", "pos_deploy"):
+        for i, item in enumerate(checklist.get(grupo) or []):
+            onde = "checklist_deploy.%s[%d]" % (grupo, i)
+            tipo = item.get("tipo", "")
+            if tipo not in TIPOS_CHECKLIST:
+                problemas.append("%s: tipo %r não existe (use um de: %s)"
+                                 % (onde, tipo, ", ".join(sorted(TIPOS_CHECKLIST))))
+            elif tipo == "outro" and not item.get("rotulo"):
+                problemas.append('%s: tipo "outro" exige o campo "rotulo"' % onde)
+    return problemas
+
+
+def rotulo_tipo_checklist(item):
+    """Rotulo do tipo do item: "outro" usa o rotulo declarado no proprio item."""
+    tipo = item.get("tipo", "")
+    if tipo == "outro":
+        return item.get("rotulo") or B.LABEL_CHECKLIST["outro"]
+    return B.LABEL_CHECKLIST.get(tipo, tipo)
+
+
+def item_marcado(checklist, item):
+    """True se o item do checklist foi marcado no documento anterior."""
+    return nome_item_checklist(item) in (checklist.get("marcados") or [])
+
+
+def rotulo_versao(versao):
+    """Versao como aparece no documento: o rascunho nao tem numero."""
+    return ROTULO_RASCUNHO if versao == VERSAO_RASCUNHO else versao
+
+
+def exigir_arquivo_fechado(caminho):
+    """Encerra com mensagem clara se o arquivo esta aberto em outro programa.
+
+    No Windows o Word bloqueia a escrita enquanto o .docx esta aberto; sem esta
+    checagem o erro sairia como um PermissionError sem explicacao.
+    """
+    if not os.path.exists(caminho):
+        return
+    try:
+        with open(caminho, "ab"):
+            pass
+    except PermissionError:
+        sys.exit("O arquivo está aberto em outro programa (por exemplo, o Word): %s\n"
+                 "Feche o arquivo e rode de novo." % caminho)
+
+
+# Travessao e marca de texto gerado por IA: o lint da Etapa 6.5 barra na prosa.
+_TRAVESSAO = re.compile(r"\s*[—–]\s*|\s+--\s+")
+
+
+def normalizar_travessao(texto):
+    """Troca travessao por virgula, para texto importado de Markdown passar no lint."""
+    return _TRAVESSAO.sub(", ", str(texto)).strip()
 
 
 def garantir(modulo, pacote=None):
@@ -111,12 +191,17 @@ def _gravar_historico(pasta, historico):
         json.dump(historico, f, ensure_ascii=False, indent=2)
 
 
-def resolver_versao(arquivo_saida, changelog, autor=""):
+def resolver_versao(arquivo_saida, changelog, autor="", rascunho=False):
     """Determina a versao, faz backup do documento anterior e registra o historico.
 
     Retorna (versao, backup_ou_None, lista_historico) onde lista_historico ja
     inclui a entrada da versao atual, mais recente primeiro. Entradas gravadas
     antes da coluna AUTOR nao tem a chave "autor".
+
+    Rascunho: documento ainda nao entregue ao cliente. Nao tem numero, backup nem
+    historico: o arquivo e so reescrito. A primeira geracao sem rascunho depois
+    dele e a 1.0. Depois da primeira entrega o rascunho deixa de existir: cada
+    geracao e uma versao nova.
     """
     pasta = os.path.dirname(arquivo_saida)
     os.makedirs(pasta, exist_ok=True)
@@ -125,9 +210,21 @@ def resolver_versao(arquivo_saida, changelog, autor=""):
     chave = base + ext            # a chave separa .html de .docx do mesmo modulo
     entradas = historico.get(chave, [])
 
+    if rascunho:
+        if entradas:
+            sys.exit("Este documento já tem a versão %s entregue; um rascunho a "
+                     "sobrescreveria. Gere sem rascunho para criar a próxima versão."
+                     % entradas[0]["versao"])
+        return VERSAO_RASCUNHO, None, [{
+            "versao": VERSAO_RASCUNHO, "data": date.today().strftime("%d/%m/%Y"),
+            "autor": autor,
+            "alteracoes": ["Rascunho em construção: ainda não entregue ao cliente."]}]
+
     backup = None
+    anterior = None
     if os.path.exists(arquivo_saida):
         anterior = entradas[0]["versao"] if entradas else _versao_no_arquivo(arquivo_saida)
+    if anterior and anterior != VERSAO_RASCUNHO:
         major, minor = (int(p) for p in anterior.split("."))
         versao = "%d.%d" % (major, minor + 1)
         backup = os.path.join(pasta, "%s v%s%s" % (base, anterior, ext))
@@ -135,6 +232,7 @@ def resolver_versao(arquivo_saida, changelog, autor=""):
             os.remove(backup)
         os.rename(arquivo_saida, backup)
     else:
+        # sem arquivo, ou com um rascunho (nunca entregue): primeira versao
         versao = "1.0"
 
     entradas.insert(0, {
@@ -155,7 +253,7 @@ def _versao_no_arquivo(caminho):
         try:
             from docx import Document
             v = Document(caminho).core_properties.version
-            if v and re.match(r"^\d+\.\d+$", v):
+            if v and re.match(r"^(\d+\.\d+|%s)$" % VERSAO_RASCUNHO, v):
                 return v
         except Exception:
             pass
@@ -165,7 +263,7 @@ def _versao_no_arquivo(caminho):
             cabecalho = f.read(4000)
     except OSError:
         return "1.0"
-    m = re.search(r'name="doc-versao"\s+content="(\d+\.\d+)"', cabecalho)
+    m = re.search(r'name="doc-versao"\s+content="(\d+\.\d+|%s)"' % VERSAO_RASCUNHO, cabecalho)
     return m.group(1) if m else "1.0"
 
 
@@ -203,7 +301,8 @@ def autor_atual(responsavel):
 CAMPOS_DETALHE = [
     ("arquivo", "Arquivo", True), ("entidade", "Entidade", True),
     ("tipo_sankhya", "Tipo", False), ("classe", "Classe", True),
-    ("perfis", "Perfis", False), ("descricao", None, False),
+    ("perfis", "Perfis", False), ("onde", "Onde fazer", False),
+    ("descricao", None, False),
     ("tipo_valor", "Tipo", False), ("valor_padrao", "Padrão", True),
     ("caminho_servidor", "Destino", True), ("observacao", None, False),
 ]
