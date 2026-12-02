@@ -28,6 +28,8 @@ const RE_SEPARADOR_DE_TABELA = /^\|[\s|:-]+$/;
 const OPCOES_GIT = String.raw`(?:\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)|-c\s+\S+|--no-pager))*`;
 const RE_COMMIT = new RegExp(String.raw`\bgit\b${OPCOES_GIT}\s+commit\b`);
 const RE_TAG = new RegExp(String.raw`\bgit\b${OPCOES_GIT}\s+tag\b([^|;&\n]*)`);
+const RE_ADD = new RegExp(String.raw`\bgit\b${OPCOES_GIT}\s+add\b`);
+const RE_COMMIT_COM_TODOS = /\bcommit\b[^|;&\n]*\s(?:-[a-zA-Z]*a[a-zA-Z]*|--all)(?:\s|$)/;
 const RE_TAG_SOMENTE_LEITURA = /(^|\s)(-l|--list|-d|--delete|-v|--verify)(\s|$)/;
 
 const liberar = () => ({ codigo: CODIGO_LIBERA, mensagem: '' });
@@ -86,10 +88,13 @@ function lerEntregas(raiz) {
     .map((c) => ({ tipo: (c[iTipo] || '').toLowerCase(), versao: c[iVersao] || '', review: (c[iReview] || '').toLowerCase() }));
 }
 
-// Versão do build.gradle que mudou e ainda não foi commitada (o gerarAddon reescreve a linha).
-function versaoNaoCommitada(raiz) {
+// Versão do build.gradle que vai entrar no commit (o gerarAddon reescreve a linha). Uma versão
+// alterada na árvore de trabalho e não staged não conta: gerar o addon para testar e não commitar a
+// versão é o uso normal. Só vale a árvore inteira quando o comando adiciona ao stage ou usa commit -a.
+function versaoNoCommit(raiz, incluiNaoStaged) {
   try {
-    const diff = git(raiz, 'diff', 'HEAD', '-U0', '--', 'build.gradle');
+    const base = incluiNaoStaged ? ['diff', 'HEAD'] : ['diff', '--cached'];
+    const diff = git(raiz, ...base, '-U0', '--', 'build.gradle');
     const achado = RE_VERSAO_ADICIONADA.exec(diff);
     return achado ? achado[1] : null;
   } catch {
@@ -158,9 +163,10 @@ const bloquear = (mensagem) => ({ codigo: CODIGO_BLOQUEIO, mensagem });
 
 // Primeira regra violada, ou null. O ajuste urgente em curso (versão nova com linha pendente)
 // dispensa o review deste commit, que fica registrado como dívida e bloqueia o próximo.
-function motivoDeBloqueio(raiz) {
+function motivoDeBloqueio(raiz, comando) {
   const entregas = lerEntregas(raiz);
-  const versaoNova = declaraAddon(raiz) ? versaoNaoCommitada(raiz) : null;
+  const incluiNaoStaged = RE_ADD.test(comando) || RE_COMMIT_COM_TODOS.test(comando);
+  const versaoNova = declaraAddon(raiz) && RE_COMMIT.test(comando) ? versaoNoCommit(raiz, incluiNaoStaged) : null;
   const ajustePendente = (e) => e.tipo === TIPO_AJUSTE_URGENTE && e.review.includes(REVIEW_PENDENTE);
 
   const antigo = entregas.find((e) => ajustePendente(e) && e.versao !== versaoNova);
@@ -184,7 +190,7 @@ function avaliar(entrada) {
     const raiz = raizDoProjeto(pastaAlvo(comando, entrada.cwd || process.cwd()));
     if (!declaraTipo(raiz)) return liberar();
 
-    const motivo = motivoDeBloqueio(raiz);
+    const motivo = motivoDeBloqueio(raiz, comando);
     if (!motivo || consumirMarcador(raiz)) return liberar();
     return bloquear(motivo);
   } catch {

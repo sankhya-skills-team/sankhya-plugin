@@ -179,6 +179,24 @@ test('Addon: versão nova do build.gradle sem entrega registrada bloqueia o comm
   assert.match(resultado.mensagem, /entregas\.md/);
 });
 
+test('Addon: versão gerada para teste e não staged não bloqueia o commit de outros arquivos', () => {
+  const raiz = criarProjeto({ tipo: 'Addon', versao: '1.0.0' });
+  mudarVersao(raiz, '1.0.1');                         // o gerarAddon bumpou, mas a versão não vai no commit
+  fs.writeFileSync(path.join(raiz, 'LEIAME.md'), 'x\n');
+  git(raiz, 'add', 'LEIAME.md');
+  assert.equal(avaliar(entrada('git commit -m doc', raiz)).codigo, CODIGO_LIBERA);
+});
+
+test('Addon: versão nova no stage sem entrega bloqueia, e git add na mesma linha conta como árvore inteira', () => {
+  const raiz = criarProjeto({ tipo: 'Addon', versao: '1.0.0' });
+  mudarVersao(raiz, '1.0.1');
+  git(raiz, 'add', 'build.gradle');
+  assert.equal(avaliar(entrada('git commit -m x', raiz)).codigo, CODIGO_BLOQUEIO, 'versão no stage');
+  git(raiz, 'reset', '-q');
+  assert.equal(avaliar(entrada('git add -A && git commit -m x', raiz)).codigo, CODIGO_BLOQUEIO, 'add na mesma linha');
+  assert.equal(avaliar(entrada('git commit -m x', raiz)).codigo, CODIGO_LIBERA, 'versão fora do stage');
+});
+
 test('Addon: entrega, teste e ajuste urgente registrados liberam a versão nova', () => {
   for (const tipo of ['entrega', 'teste', 'ajuste urgente']) {
     const raiz = criarProjeto({ tipo: 'Addon', versao: '1.0.0' });
