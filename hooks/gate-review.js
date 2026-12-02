@@ -1,5 +1,7 @@
-// Hook PreToolUse (Bash): bloqueia git commit e git tag em projeto Sankhya quando há
-// .java alterado sem um relatório de review mais novo em docs/reviews/.
+// Hook PreToolUse (Bash): bloqueia git commit e git tag em projeto Sankhya quando
+//  1. há .java alterado sem um relatório de review mais novo em docs/reviews/;
+//  2. (Addon) a versão do build.gradle mudou e docs/entregas.md não registra essa versão;
+//  3. há um ajuste urgente com review pendente, de um commit anterior, em docs/entregas.md.
 // Só age em projeto que declara "Tipo: Módulo Java" ou "Tipo: Addon" no CLAUDE.md.
 // Nunca atrapalha o fluxo por erro próprio: qualquer falha inesperada libera.
 //
@@ -14,8 +16,15 @@ const PASTA_RELATORIOS = path.join('docs', 'reviews');
 const MARCADOR_PULAR = 'pular-review';
 const EXTENSAO_REVISADA = '.java';
 const ARQUIVOS_DO_TIPO = ['CLAUDE.md', 'CLAUDE.local.md'];
+const ARQUIVO_ENTREGAS = path.join('docs', 'entregas.md');
+const MAX_ARQUIVOS_LISTADOS = 10;
+const TIPO_AJUSTE_URGENTE = 'ajuste urgente';
+const REVIEW_PENDENTE = 'pendente';
 
 const RE_TIPO = /^\s*[*_]*tipo[*_]*\s*:\s*[*_]*\s*(m[oó]dulo java|add-?on)/im;
+const RE_TIPO_ADDON = /^\s*[*_]*tipo[*_]*\s*:\s*[*_]*\s*add-?on/im;
+const RE_VERSAO_ADICIONADA = /^\+\s*version\s*=\s*["']([^"']+)["']/m;
+const RE_SEPARADOR_DE_TABELA = /^\|[\s|:-]+$/;
 const OPCOES_GIT = String.raw`(?:\s+(?:-C\s+("[^"]+"|'[^']+'|\S+)|-c\s+\S+|--no-pager))*`;
 const RE_COMMIT = new RegExp(String.raw`\bgit\b${OPCOES_GIT}\s+commit\b`);
 const RE_TAG = new RegExp(String.raw`\bgit\b${OPCOES_GIT}\s+tag\b([^|;&\n]*)`);
@@ -52,6 +61,42 @@ function declaraTipo(raiz) {
   });
 }
 
+const declaraAddon = (raiz) =>
+  ARQUIVOS_DO_TIPO.some((nome) => {
+    const arquivo = path.join(raiz, nome);
+    return fs.existsSync(arquivo) && RE_TIPO_ADDON.test(fs.readFileSync(arquivo, 'utf8'));
+  });
+
+const celulasDaLinha = (linha) => linha.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+
+// Linhas da tabela de docs/entregas.md: { tipo, versao, review }, tudo em minúsculas.
+function lerEntregas(raiz) {
+  const arquivo = path.join(raiz, ARQUIVO_ENTREGAS);
+  if (!fs.existsSync(arquivo)) return [];
+  const linhas = fs.readFileSync(arquivo, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith('|'));
+  const posicaoCabecalho = linhas.findIndex((l) => /\btipo\b/i.test(l) && /vers[aã]o/i.test(l));
+  if (posicaoCabecalho < 0) return [];
+  const colunas = celulasDaLinha(linhas[posicaoCabecalho]).map((c) => c.toLowerCase());
+  const coluna = (regex) => colunas.findIndex((c) => regex.test(c));
+  const [iTipo, iVersao, iReview] = [coluna(/^tipo/), coluna(/^vers/), coluna(/^review/)];
+  return linhas
+    .slice(posicaoCabecalho + 1)
+    .filter((l) => !RE_SEPARADOR_DE_TABELA.test(l))
+    .map(celulasDaLinha)
+    .map((c) => ({ tipo: (c[iTipo] || '').toLowerCase(), versao: c[iVersao] || '', review: (c[iReview] || '').toLowerCase() }));
+}
+
+// Versão do build.gradle que mudou e ainda não foi commitada (o gerarAddon reescreve a linha).
+function versaoNaoCommitada(raiz) {
+  try {
+    const diff = git(raiz, 'diff', 'HEAD', '-U0', '--', 'build.gradle');
+    const achado = RE_VERSAO_ADICIONADA.exec(diff);
+    return achado ? achado[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 // Formato -z: "XY caminho\0", e renomeações trazem o caminho de origem no registro seguinte.
 function javaAlterados(raiz) {
   const registros = git(raiz, 'status', '--porcelain=v1', '-z', '--untracked-files=all').split('\0').filter(Boolean);
@@ -82,13 +127,53 @@ function consumirMarcador(raiz) {
   return true;
 }
 
-function mensagemDeBloqueio(quantidade, relatorioMs) {
+function listaDeArquivos(raiz, arquivos) {
+  const relativos = arquivos.map((a) => path.relative(raiz, a).split(path.sep).join('/'));
+  const mostrados = relativos.slice(0, MAX_ARQUIVOS_LISTADOS).map((a) => `  - ${a}`);
+  const resto = relativos.length - MAX_ARQUIVOS_LISTADOS;
+  return [...mostrados, ...(resto > 0 ? [`  - e mais ${resto}`] : [])].join('\n');
+}
+
+function mensagemDeBloqueio(raiz, arquivos, relatorioMs) {
   const ultimo = relatorioMs ? new Date(relatorioMs).toLocaleString('pt-BR') : 'nenhum';
   return (
-    `Bloqueado: ${quantidade} arquivo(s) ${EXTENSAO_REVISADA} alterado(s) sem review atualizado (último relatório: ${ultimo}). ` +
+    `Bloqueado: ${arquivos.length} arquivo(s) ${EXTENSAO_REVISADA} alterado(s) sem review atualizado (último relatório: ${ultimo}). ` +
+    `O review é só destes arquivos:\n${listaDeArquivos(raiz, arquivos)}\n` +
     `Faça o fechamento com /sankhya:sankhya-conduzir-desenvolvimento antes de commitar ou criar tag. ` +
     `Para pular uma única vez, crie o arquivo .git/${MARCADOR_PULAR} no projeto.`
   );
+}
+
+const mensagemSemEntrega = (versao) =>
+  `Bloqueado: a versão ${versao} do addon (build.gradle) não tem entrega registrada em ${ARQUIVO_ENTREGAS}. ` +
+  `Faça a Entrega com /sankhya:sankhya-conduzir-desenvolvimento antes de commitar (versão de teste ou ajuste urgente também se registram lá). ` +
+  `Para pular uma única vez, crie o arquivo .git/${MARCADOR_PULAR} no projeto.`;
+
+const mensagemAjustePendente = (versao) =>
+  `Bloqueado: o ajuste urgente da versão ${versao} está com o review pendente em ${ARQUIVO_ENTREGAS}. ` +
+  `Faça o review do ajuste com /sankhya:sankhya-conduzir-desenvolvimento e atualize a linha antes de commitar. ` +
+  `Para pular uma única vez, crie o arquivo .git/${MARCADOR_PULAR} no projeto.`;
+
+const bloquear = (mensagem) => ({ codigo: CODIGO_BLOQUEIO, mensagem });
+
+// Primeira regra violada, ou null. O ajuste urgente em curso (versão nova com linha pendente)
+// dispensa o review deste commit, que fica registrado como dívida e bloqueia o próximo.
+function motivoDeBloqueio(raiz) {
+  const entregas = lerEntregas(raiz);
+  const versaoNova = declaraAddon(raiz) ? versaoNaoCommitada(raiz) : null;
+  const ajustePendente = (e) => e.tipo === TIPO_AJUSTE_URGENTE && e.review.includes(REVIEW_PENDENTE);
+
+  const antigo = entregas.find((e) => ajustePendente(e) && e.versao !== versaoNova);
+  if (antigo) return mensagemAjustePendente(antigo.versao);
+  if (versaoNova && !entregas.some((e) => e.versao === versaoNova)) return mensagemSemEntrega(versaoNova);
+  if (versaoNova && entregas.some((e) => ajustePendente(e) && e.versao === versaoNova)) return null;
+
+  const alterados = javaAlterados(raiz);
+  if (alterados.length === 0) return null;
+  const fonteMaisNovaMs = Math.max(...alterados.map((arquivo) => fs.statSync(arquivo).mtimeMs));
+  const relatorioMs = relatorioMaisRecenteMs(raiz);
+  if (relatorioMs >= fonteMaisNovaMs) return null;
+  return mensagemDeBloqueio(raiz, alterados, relatorioMs);
 }
 
 function avaliar(entrada) {
@@ -99,15 +184,9 @@ function avaliar(entrada) {
     const raiz = raizDoProjeto(pastaAlvo(comando, entrada.cwd || process.cwd()));
     if (!declaraTipo(raiz)) return liberar();
 
-    const alterados = javaAlterados(raiz);
-    if (alterados.length === 0) return liberar();
-    if (consumirMarcador(raiz)) return liberar();
-
-    const fonteMaisNovaMs = Math.max(...alterados.map((arquivo) => fs.statSync(arquivo).mtimeMs));
-    const relatorioMs = relatorioMaisRecenteMs(raiz);
-    if (relatorioMs >= fonteMaisNovaMs) return liberar();
-
-    return { codigo: CODIGO_BLOQUEIO, mensagem: mensagemDeBloqueio(alterados.length, relatorioMs) };
+    const motivo = motivoDeBloqueio(raiz);
+    if (!motivo || consumirMarcador(raiz)) return liberar();
+    return bloquear(motivo);
   } catch {
     return liberar();
   }

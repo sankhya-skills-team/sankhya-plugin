@@ -19,10 +19,11 @@ function git(cwd, ...args) {
   });
 }
 
-function criarProjeto({ declaraTipo = true } = {}) {
+function criarProjeto({ declaraTipo = true, tipo = 'Módulo Java', versao = null } = {}) {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-review-'));
   git(raiz, 'init', '-q');
-  fs.writeFileSync(path.join(raiz, 'CLAUDE.md'), declaraTipo ? '# Projeto\n\nTipo: Módulo Java\n' : '# Projeto\n');
+  fs.writeFileSync(path.join(raiz, 'CLAUDE.md'), declaraTipo ? `# Projeto\n\nTipo: ${tipo}\n` : '# Projeto\n');
+  if (versao) fs.writeFileSync(path.join(raiz, 'build.gradle'), `group = 'x'\nversion="${versao}"\n`);
   git(raiz, 'add', '-A');
   git(raiz, 'commit', '-q', '-m', 'inicial');
   return raiz;
@@ -139,4 +140,88 @@ test('execução como hook: stdin com JSON bloqueia com código 2 e mensagem no 
 test('execução como hook: stdin lixo sai com código 0', () => {
   const resultado = spawnSync('node', [path.join(__dirname, 'gate-review.js')], { input: 'nao e json', encoding: 'utf8' });
   assert.equal(resultado.status, CODIGO_LIBERA);
+});
+
+test('a mensagem de bloqueio lista só os arquivos pendentes, com limite', () => {
+  const raiz = criarProjeto();
+  for (let i = 1; i <= 12; i++) gravarJava(raiz, `Classe${i}.java`);
+  const { mensagem } = avaliar(entrada('git commit -m x', raiz));
+  assert.match(mensagem, /12 arquivo\(s\)/);
+  assert.match(mensagem, /- Java\/src\/Classe1\.java/);
+  assert.match(mensagem, /- e mais 2/);
+  const itens = mensagem.split('\n').filter((linha) => linha.startsWith('  - '));
+  assert.equal(itens.length, 11, 'dez arquivos e a linha "e mais"');
+});
+
+// ── docs/entregas.md (Addon) ───────────────────────────────────────
+
+const CABECALHO_ENTREGAS = '| Entrega | Data | Tipo | Versão | Escopo | Review (local) | Adiados abertos | Motivo |\n|---|---|---|---|---|---|---|---|\n';
+
+function gravarEntregas(raiz, ...linhas) {
+  const pasta = path.join(raiz, 'docs');
+  fs.mkdirSync(pasta, { recursive: true });
+  fs.writeFileSync(path.join(pasta, 'entregas.md'), `# Entregas\n\n${CABECALHO_ENTREGAS}${linhas.join('\n')}\n`);
+}
+
+const linhaEntrega = (tipo, versao, review = '2026-12-02_09-10.md') =>
+  `| Entrega 1 | 02/12/2026 | ${tipo} | ${versao} | escopo 2 | ${review} | 0 | |`;
+
+function mudarVersao(raiz, versao) {
+  fs.writeFileSync(path.join(raiz, 'build.gradle'), `group = 'x'\nversion="${versao}"\n`);
+}
+
+test('Addon: versão nova do build.gradle sem entrega registrada bloqueia o commit', () => {
+  const raiz = criarProjeto({ tipo: 'Addon', versao: '1.0.0' });
+  mudarVersao(raiz, '1.0.1');
+  const resultado = avaliar(entrada('git commit -am x', raiz));
+  assert.equal(resultado.codigo, CODIGO_BLOQUEIO);
+  assert.match(resultado.mensagem, /versão 1\.0\.1/);
+  assert.match(resultado.mensagem, /entregas\.md/);
+});
+
+test('Addon: entrega, teste e ajuste urgente registrados liberam a versão nova', () => {
+  for (const tipo of ['entrega', 'teste', 'ajuste urgente']) {
+    const raiz = criarProjeto({ tipo: 'Addon', versao: '1.0.0' });
+    mudarVersao(raiz, '1.0.1');
+    gravarEntregas(raiz, linhaEntrega(tipo, '1.0.1', tipo === 'ajuste urgente' ? 'pendente' : 'x.md'));
+    assert.equal(avaliar(entrada('git commit -am x', raiz)).codigo, CODIGO_LIBERA, tipo);
+  }
+});
+
+test('Addon: mudança no build.gradle que não é a versão não bloqueia', () => {
+  const raiz = criarProjeto({ tipo: 'Addon', versao: '1.0.0' });
+  fs.appendFileSync(path.join(raiz, 'build.gradle'), "description = 'novo'\n");
+  assert.equal(avaliar(entrada('git commit -am x', raiz)).codigo, CODIGO_LIBERA);
+});
+
+test('Módulo Java: a versão do build.gradle não é conferida', () => {
+  const raiz = criarProjeto({ tipo: 'Módulo Java', versao: '1.0.0' });
+  mudarVersao(raiz, '1.0.1');
+  assert.equal(avaliar(entrada('git commit -am x', raiz)).codigo, CODIGO_LIBERA);
+});
+
+test('ajuste urgente em curso dispensa o review, e o próximo commit fica bloqueado até a revisão', () => {
+  const raiz = criarProjeto({ tipo: 'Addon', versao: '1.0.0' });
+  gravarJava(raiz);
+  mudarVersao(raiz, '1.0.1');
+  gravarEntregas(raiz, linhaEntrega('ajuste urgente', '1.0.1', 'pendente'));
+  assert.equal(avaliar(entrada('git add -A && git commit -m ajuste', raiz)).codigo, CODIGO_LIBERA, 'o commit do ajuste');
+
+  git(raiz, 'add', '-A');
+  git(raiz, 'commit', '-q', '-m', 'ajuste');
+  fs.appendFileSync(path.join(raiz, 'LEIAME.md'), 'x\n');
+  const seguinte = avaliar(entrada('git commit -am outro', raiz));
+  assert.equal(seguinte.codigo, CODIGO_BLOQUEIO, 'o commit seguinte');
+  assert.match(seguinte.mensagem, /ajuste urgente da versão 1\.0\.1/);
+
+  gravarEntregas(raiz, linhaEntrega('ajuste urgente', '1.0.1', '2026-12-03_10-00.md'));
+  assert.equal(avaliar(entrada('git commit -am revisado', raiz)).codigo, CODIGO_LIBERA, 'depois do review');
+});
+
+test('o arquivo marcador também libera o bloqueio de versão, uma vez', () => {
+  const raiz = criarProjeto({ tipo: 'Addon', versao: '1.0.0' });
+  mudarVersao(raiz, '1.0.1');
+  fs.writeFileSync(path.join(raiz, '.git', 'pular-review'), '');
+  assert.equal(avaliar(entrada('git commit -am x', raiz)).codigo, CODIGO_LIBERA);
+  assert.equal(avaliar(entrada('git commit -am x', raiz)).codigo, CODIGO_BLOQUEIO);
 });
