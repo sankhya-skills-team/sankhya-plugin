@@ -10,6 +10,7 @@ Skill para Claude Code que **conduz o desenvolvimento de uma demanda Sankhya em 
 - Resolução dos achados e **ledger de adiados** (`docs/adiados-review.md`); o relatório de review fica local (a skill acrescenta `docs/reviews/` ao `.gitignore`)
 - Resumo da fase no registro de decisões, commit (com a lista de arquivos perguntada), merge `--no-ff` na base e atualização do card (Satori, opcional)
 - **Documento de entrega por fase ou só no final**, decidido no planejamento: por fase, o rascunho (sem versão) ganha o que cada fase entrega, em HTML ou DOCX
+- **Documento de arquitetura (HTML) da rotina** (opcional): na Entrega e no Encerramento, gera o mapa técnico a partir do `docs/arquitetura/processo.<rotina>.json` já revisado, com a skill `sankhya-arquitetura`. Ao fechar uma fase, só avisa quando os arquivos **da própria fase** caem no escopo de uma rotina; nunca olha o histórico da base
 - **Entrega** (antes de gerar o pacote para o cliente): adiados abertos, review do que mudou desde a entrega anterior, registro em `docs/entregas.md`, commit e push
 - **Ajuste** do que o cliente já usa, com **ajuste urgente** declarado (motivo registrado e review obrigatório no próximo commit)
 - **Encerramento** depois do aceite: documento final, merge na branch de entrega, push e card
@@ -31,6 +32,7 @@ Só manualmente, digitando o comando **no início da mensagem**:
 
 - `docs/entregas.md` (versionado): uma linha por entrega, versão de teste ou ajuste urgente. O commit que introduziu a linha é o marco do delta da próxima entrega (sem tag)
 - `docs/adiados-review.md` (versionado): achados adiados do review, com situação (Aberto, Resolvido, Aceito, Fora desta entrega)
+- Pasta de arquitetura (versionada; `docs/arquitetura/` no Addon, `Documentacao/arquitetura/` no Módulo Java): `processo.<rotina>.json` por rotina e o HTML gerado
 - `docs/entrega/<rotina>/` (versionado, no modo por fase): texto do documento de entrega, um arquivo por fase
 
 ## Hook
