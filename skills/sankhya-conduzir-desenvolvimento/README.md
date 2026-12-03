@@ -6,7 +6,7 @@ Skill para Claude Code que **conduz o desenvolvimento de uma demanda Sankhya em 
 
 - Lê o escopo aprovado e aponta lacunas; chama o `sankhya-orchestrator-agent-dev` para o plano, com as horas aprovadas como orçamento (sem reestimar)
 - Cada fase em uma branch própria (`feature/f<n>-<slug>`, ou o prefixo do plano), delegando ao especialista do plano
-- **Code review obrigatório quando há `.java`**, sempre pelo agent `code-review-orchestrator` (cinco revisores). O escopo é **só o que a pessoa alterou** (árvore de trabalho e commits da branch desde o `merge-base`), sem refatoração mecânica; acima de 25 arquivos a skill pergunta antes de revisar; os dependentes diretos vão como contexto
+- **Code review obrigatório quando há `.java`**, sempre pelo agent `code-review-orchestrator` (cinco revisores, em primeiro plano, sem espera em ciclo; se ele falhar duas vezes, a skill chama os revisores direto e grava o relatório). O escopo é **só o que a pessoa alterou** (árvore de trabalho e commits da branch desde o `merge-base`), sem refatoração mecânica; acima de 25 arquivos a skill pergunta antes de revisar; os dependentes diretos vão como contexto
 - Resolução dos achados e **ledger de adiados** (`docs/adiados-review.md`); o relatório de review fica local (a skill acrescenta `docs/reviews/` ao `.gitignore`)
 - Resumo da fase no registro de decisões, commit (com a lista de arquivos perguntada), merge `--no-ff` na base e atualização do card (Satori, opcional)
 - **Documento de entrega por fase ou só no final**, decidido no planejamento: por fase, o rascunho (sem versão) ganha o que cada fase entrega, em HTML ou DOCX
