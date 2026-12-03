@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="sankhya-arquitetura">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('sankhya-arquitetura-tema')==='claro'?'claro':'escuro'}catch(e){document.documentElement.dataset.tema='escuro'}</script>
+<title>/*__TITULO__*/</title>
+<style>
+:root{
+  --navy900:/*__NAVY900__*/;--navy:/*__NAVY__*/;--slate:/*__SLATE__*/;--verde:/*__VERDE__*/;--verde-apoio:/*__VERDEAPOIO__*/;
+  --cinza:/*__CINZA__*/;--cinza-claro:/*__CINZACLARO__*/;--danger:/*__DANGER__*/;--warning:/*__WARNING__*/;
+  --sidebar:272px;--painel:400px;
+  --ease:cubic-bezier(0.23,1,0.32,1);--fonte:/*__FONTE__*/;
+}
+/* tema escuro é o padrão; o claro entra por data-tema="claro" no <html> */
+:root,[data-tema="escuro"]{
+  --bg:#0F1B2B;--sup:#162538;--cinza-claro:#1F3047;--borda:#2C3E57;--texto:#E8EDF3;--cinza:#9AA7B8;--slate:#B5C0CE;
+  --aresta:#6B7A8F;--sel-bg:rgba(0,214,102,.10);--hover:#243852;--regra-bg:rgba(255,184,0,.10);
+  --chip-front-bg:rgba(0,214,102,.16);--chip-front:#5FE39A;--chip-back-bg:rgba(255,255,255,.09);--chip-back:#C9D3E0;
+  --chip-banco-bg:rgba(255,170,40,.16);--chip-banco:#FFC266;--ativo-bg:var(--verde);--ativo-texto:var(--navy900);
+  --th-bg:#1F3047;--er-caixa:#1F3047;--er-borda:#3A4F6C;--er-centro:#00CD5E;--er-centro-texto:#0C1927;--er-texto:#E8EDF3;--er-rotulo:#9AA7B8;
+  --sombra:rgba(0,0,0,.35);color-scheme:dark;
+}
+[data-tema="claro"]{
+  --bg:#F3F5F8;--sup:#fff;--cinza-claro:#F1F3F6;--borda:#E2E5EA;--texto:#212F41;--cinza:#5B6778;--slate:#3E4C60;
+  --aresta:#9AA5B4;--sel-bg:#F2FCF6;--hover:#E8EEF0;--regra-bg:#FFF8EC;
+  --chip-front-bg:#E4F7EC;--chip-front:#0E7A3E;--chip-back-bg:#E5EAF2;--chip-back:#212F41;
+  --chip-banco-bg:#FFF1DC;--chip-banco:#9A5A00;--ativo-bg:#212F41;--ativo-texto:#fff;
+  --th-bg:#212F41;--er-caixa:#fff;--er-borda:#C9D0DA;--er-centro:#212F41;--er-centro-texto:#fff;--er-texto:#212F41;--er-rotulo:#888;
+  --sombra:rgba(12,25,39,.1);color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.55 var(--fonte);color:var(--texto);background:var(--bg);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;background:var(--cinza-claro);padding:.1em .35em;border-radius:4px}
+.app{display:grid;grid-template-columns:var(--sidebar) 1fr;height:100vh}
+/* ---------- barra lateral ---------- */
+.lateral{background:var(--navy900);color:#fff;display:flex;flex-direction:column;padding:22px 16px 16px;overflow:auto}
+.lateral .logo{width:128px;height:auto;color:#fff;margin:0 8px 6px}
+/* margem esquerda: 8px do logo Sankhya + 32px de recuo, para o símbolo do DSTech começar alinhado ao S da Sankhya;
+   margem de cima negativa: tira o respiro interno dos dois SVGs, deixando ~6px entre o texto Sankhya e o DSTech */
+.lateral .logo-dstech{width:96px;height:auto;margin:-9px 8px 18px 40px;opacity:.95}
+.lateral h1{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--verde);font-weight:600;margin:0 8px 2px}
+.lateral .rotina{font-size:18px;font-weight:600;line-height:1.25;margin:0 8px 20px}
+.lateral nav{display:flex;flex-direction:column;gap:2px}
+.lateral nav button{display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;color:#B9C2CF;padding:9px 10px;border-radius:8px;transition:background-color 160ms ease,color 160ms ease,transform 160ms var(--ease)}
+.lateral nav button:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.lateral nav button:hover{background:rgba(255,255,255,.06);color:#fff}}
+.lateral nav button[aria-current="true"]{background:rgba(0,214,102,.14);color:#fff}
+.lateral nav .n{min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:rgba(255,255,255,.1)}
+.lateral nav button[aria-current="true"] .n{background:var(--verde);color:var(--navy900)}
+.lateral .rodape{margin-top:auto;padding:16px 8px 0;font-size:11.5px;color:#8591A3;line-height:1.5}
+.lateral .rodape b{color:#B9C2CF;font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+/* ---------- principal ---------- */
+.principal{display:flex;flex-direction:column;min-width:0;height:100vh}
+.topo{display:flex;align-items:center;gap:14px;padding:12px 24px;background:var(--sup);border-bottom:1px solid var(--borda)}
+.topo h2{font-size:17px;margin:0;font-weight:600;letter-spacing:-.01em;margin-right:auto}
+.segmentado{display:inline-flex;border:1px solid var(--borda);border-radius:10px;overflow:hidden;background:var(--sup)}
+.segmentado button{border:0;background:none;padding:7px 14px;font-size:13px;color:var(--slate);transition:background-color 160ms ease,color 160ms ease,transform 160ms var(--ease)}
+.segmentado button:active{transform:scale(.97)}
+.segmentado button[aria-pressed="true"]{background:var(--ativo-bg);color:var(--ativo-texto)}
+.tour-btn{border:1px solid var(--borda);background:var(--sup);border-radius:10px;height:34px;padding:0 14px;font-size:13px;color:var(--slate);transition:background-color 160ms ease,color 160ms ease,transform 160ms var(--ease)}
+.tour-btn:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.tour-btn:hover{color:var(--texto);border-color:var(--cinza)}}
+/* tour: como usar o documento */
+#tour[hidden]{display:none}
+#tour .tour-bloqueio{position:fixed;inset:0;z-index:100}
+#tour.sem-alvo .tour-bloqueio{background:rgba(5,12,22,.62)}
+#tour .tour-foco{position:fixed;z-index:101;padding:0;border:0;background:transparent;border-radius:12px;box-shadow:0 0 0 9999px rgba(5,12,22,.62),0 0 0 2px var(--verde);pointer-events:none;transition:top 260ms var(--ease),left 260ms var(--ease),width 260ms var(--ease),height 260ms var(--ease)}
+#tour.sem-alvo .tour-foco{display:none}
+#tour .tour-foco.clicavel{pointer-events:auto;cursor:pointer}
+#tour .tour-caixa{position:fixed;z-index:102;width:340px;max-width:calc(100vw - 24px);background:var(--sup);color:var(--texto);border:1px solid var(--borda);border-radius:14px;padding:16px 18px;box-shadow:0 12px 36px var(--sombra)}
+#tour .tour-contador{margin:0 0 4px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--verde-apoio);font-weight:600}
+#tour .tour-caixa h4{margin:0 0 6px;font-size:16px;letter-spacing:-.01em}
+#tour .tour-texto{margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--slate)}
+#tour .tour-acoes{display:flex;align-items:center;gap:8px}
+#tour .tour-acoes span{flex:1}
+#tour .tour-acoes button{border:1px solid var(--borda);background:none;border-radius:8px;padding:7px 12px;font-size:13px;transition:transform 160ms var(--ease),background-color 160ms ease}
+#tour .tour-acoes button:active{transform:scale(.97)}
+#tour .tour-acoes button.primario{background:var(--verde);border-color:var(--verde);color:var(--navy900);font-weight:600}
+.tema{border:1px solid var(--borda);background:var(--sup);border-radius:10px;width:36px;height:34px;display:grid;place-items:center;color:var(--slate);transition:background-color 160ms ease,transform 160ms var(--ease)}
+.tema:active{transform:scale(.94)}.tema svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[data-tema="escuro"] .tema .sol{display:block}[data-tema="escuro"] .tema .lua{display:none}
+[data-tema="claro"] .tema .sol{display:none}[data-tema="claro"] .tema .lua{display:block}
+.busca{position:relative}
+.busca input{width:260px;padding:8px 12px;border:1px solid var(--borda);border-radius:10px;font:inherit;font-size:13px;background:var(--sup);color:var(--texto)}
+.busca .dica{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--cinza);pointer-events:none}
+.conteudo{flex:1;overflow-y:auto;overflow-x:hidden;padding:22px 24px 8px;position:relative}
+.secao{display:none}.secao.ativa{display:block}
+.rodape-principal{padding:10px 24px;font-size:12px;color:var(--cinza);border-top:1px solid var(--borda);background:var(--sup)}
+.intro{color:var(--slate);margin:0 0 16px}
+.estado{display:inline-block;background:var(--verde-apoio);color:#fff;border-radius:99px;font-size:12px;padding:2px 10px;margin-left:8px}
+/* ---------- processo ---------- */
+#palco{position:relative;background:var(--sup);border:1px solid var(--borda);border-radius:14px;overflow:auto}
+#palco .raia{position:absolute;left:0;right:0;border-bottom:1px dashed var(--borda);transition:transform 420ms var(--ease),opacity 220ms ease}
+#palco .raia .rotulo{position:absolute;left:14px;top:12px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--cinza)}
+#palco svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;transition:opacity 180ms ease}
+.aresta{fill:none;stroke:var(--aresta);stroke-width:1.6;transition:opacity 220ms ease,stroke 220ms ease}
+.aresta.tracejada{stroke-dasharray:5 5}
+.aresta.apagada{opacity:.18}
+.aresta.ativa{stroke:var(--verde-apoio);stroke-width:2.4;stroke-dasharray:1;stroke-dashoffset:1;animation:tracar 520ms var(--ease) forwards}
+@keyframes tracar{to{stroke-dashoffset:0}}
+.no{position:absolute;width:172px;height:96px;background:var(--sup);color:var(--texto);border:1.5px solid var(--borda);border-radius:12px;padding:9px 12px;text-align:left;box-shadow:0 1px 2px var(--sombra);transform:translate(var(--x),var(--y));transition:transform 460ms var(--ease),opacity 220ms ease,border-color 160ms ease,box-shadow 160ms ease,background-color 160ms ease}
+.no:active{transform:translate(var(--x),var(--y)) scale(.98)}
+@media (hover:hover) and (pointer:fine){.no:hover{border-color:var(--verde-apoio);box-shadow:0 4px 14px var(--sombra)}}
+.no .t{font-weight:600;font-size:13.5px;line-height:1.25;display:block}
+.no .s{font-size:12px;color:var(--cinza);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;line-height:1.3}
+#cena{position:absolute;left:0;top:0;transform-origin:0 0}
+.no .chips{position:absolute;left:10px;bottom:7px;display:flex;gap:4px}
+.chip{font-size:10px;font-weight:600;padding:1px 6px;border-radius:99px;background:var(--cinza-claro);color:var(--slate);text-transform:uppercase;letter-spacing:.03em}
+.chip.front{background:var(--chip-front-bg);color:var(--chip-front)}.chip.backend{background:var(--chip-back-bg);color:var(--chip-back)}.chip.banco{background:var(--chip-banco-bg);color:var(--chip-banco)}
+.no.sel{border-color:var(--verde-apoio);background:var(--sel-bg);box-shadow:0 0 0 3px rgba(0,205,94,.18)}
+.no.ausente{border-style:dashed;border-color:var(--warning)}
+.no.apagado{opacity:.3}.no.usa{border-color:var(--verde-apoio);background:var(--sel-bg)}
+
+.fases{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:16px}
+.cartao{background:var(--sup);border:1px solid var(--borda);border-radius:12px;padding:14px 16px}
+.cartao h4{margin:0 0 6px;font-size:13px;color:var(--verde-apoio);text-transform:uppercase;letter-spacing:.05em}
+.cartao ul{margin:0;padding-left:18px;font-size:14px}
+/* ---------- painel lateral ---------- */
+#painel{position:absolute;right:0;top:0;bottom:0;width:var(--painel);background:var(--sup);border-left:1px solid var(--borda);box-shadow:-8px 0 24px var(--sombra);transform:translateX(104%);transition:transform 280ms var(--ease);overflow:auto;padding:18px 20px 28px;z-index:5}
+#painel.aberto{transform:none}
+#painel .fechar{position:absolute;right:12px;top:12px;border:0;color:var(--texto);background:var(--cinza-claro);width:30px;height:30px;border-radius:50%;transition:transform 160ms var(--ease)}
+#painel .fechar:active{transform:scale(.94)}
+#painel h3{margin:0 36px 4px 0;font-size:18px;letter-spacing:-.01em}
+#painel .sub{color:var(--cinza);margin:0 0 12px;font-size:13.5px}
+#painel h5{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--cinza);margin:18px 0 6px}
+#painel details.bloco{border-bottom:1px solid var(--borda)}
+#painel details.bloco>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 2px;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--cinza);border-radius:6px;transition:color 160ms ease,transform 160ms var(--ease)}
+#painel details.bloco>summary::-webkit-details-marker{display:none}
+#painel details.bloco>summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform 200ms var(--ease);flex:none}
+#painel details.bloco[open]>summary::before{transform:rotate(45deg)}
+#painel details.bloco>summary:active{transform:scale(.99)}
+#painel details.bloco>summary .qtd{margin-left:auto;font-weight:600;background:var(--cinza-claro);color:var(--slate);border-radius:99px;padding:0 8px;font-size:11px;letter-spacing:0}
+@media (hover:hover) and (pointer:fine){#painel details.bloco>summary:hover{color:var(--texto)}}
+#painel details.bloco>.conteudo-bloco{padding:0 0 12px}
+#painel .voltar{border:0;background:none;color:var(--verde-apoio);padding:0;margin-bottom:8px;font-size:13px}
+.lista-env{display:flex;flex-direction:column;gap:6px}
+.env{color:var(--texto);display:flex;align-items:center;gap:8px;text-align:left;background:var(--cinza-claro);border:0;border-radius:9px;padding:8px 10px;font-size:13.5px;transition:background-color 160ms ease,transform 160ms var(--ease)}
+.env:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){.env:hover{background:var(--hover)}}
+.env .tipo{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--cinza);min-width:58px}
+.env small{color:var(--cinza)}
+.regra{font-size:13.5px;padding:7px 10px;border-left:3px solid var(--warning);background:var(--regra-bg);border-radius:0 8px 8px 0;margin-bottom:6px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{background:var(--th-bg);color:var(--texto);text-align:left;padding:6px 9px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+table.t td{padding:6px 9px;border-bottom:1px solid var(--borda);vertical-align:top}
+table.t tr:nth-child(even) td{background:var(--cinza-claro)}
+/* ---------- listas e tabelas ---------- */
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.item{background:var(--sup);color:var(--texto);border:1px solid var(--borda);border-radius:12px;padding:12px 14px;text-align:left;transition:border-color 160ms ease,transform 160ms var(--ease)}
+.item:active{transform:scale(.985)}
+@media (hover:hover) and (pointer:fine){.item:hover{border-color:var(--verde-apoio)}}
+.item b{display:block;font-size:14px;overflow-wrap:anywhere}.item span{font-size:12.5px;color:var(--cinza)}
+.er{background:var(--sup);border:1px solid var(--borda);border-radius:14px;margin-top:14px;padding:6px;overflow:auto}
+.er svg text{font-family:var(--fonte)}
+.filtro{margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.info{position:relative;flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--cinza);color:var(--cinza);display:grid;place-items:center;font:italic 600 12px/1 var(--fonte);cursor:help;transition:color 160ms ease,border-color 160ms ease}
+.info:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+.info::after{content:attr(data-dica);position:absolute;left:28px;top:50%;transform:translateY(-50%);width:330px;padding:8px 10px;border-radius:8px;background:var(--sup);border:1px solid var(--borda);color:var(--texto);font:normal 400 12.5px/1.45 var(--fonte);box-shadow:0 6px 18px var(--sombra);opacity:0;pointer-events:none;transition:opacity 160ms ease;z-index:6}
+.info:hover::after,.info:focus::after{opacity:1}
+@media (hover:hover) and (pointer:fine){.info:hover{color:var(--texto);border-color:var(--texto)}}.filtro input{width:100%;max-width:420px;padding:8px 12px;border:1px solid var(--borda);border-radius:10px;font:inherit;font-size:13.5px;background:var(--sup);color:var(--texto)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0ms!important;animation-duration:0ms!important}}
+@media (prefers-reduced-transparency:reduce){.lateral{background:#0C1927}}
+@media print{.lateral,.topo,#painel{display:none}.app{display:block}.secao{display:block!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="lateral">
+    /*__LOGO__*/
+    /*__LOGO_DSTECH__*/
+    <h1 id="tipoDoProjeto">Arquitetura do addon</h1>
+    <div class="rotina" id="rotinaTitulo"></div>
+    <nav id="menu" aria-label="Seções"></nav>
+    <div class="rodape" id="rodapeLateral"></div>
+  </aside>
+  <div class="principal">
+    <header class="topo">
+      <h2 id="tituloSecao"></h2>
+      <button type="button" class="tour-btn" id="tourBtn" title="Tour: como usar este documento">Tour</button>
+      <button type="button" class="tema" id="tema" aria-label="Alternar tema claro e escuro" title="Alternar tema">
+        <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <div class="busca"><input id="busca" list="entidades" placeholder="Onde é usado? Tabela, classe, tela…" aria-label="Onde é usado"><datalist id="entidades"></datalist><span class="dica" id="dicaBusca"></span></div>
+    </header>
+    <main class="conteudo" id="conteudo">
+      <section class="secao ativa" id="s-processo"></section>
+      <section class="secao" id="s-tabelas"></section>
+      <section class="secao" id="s-telas"></section>
+      <section class="secao" id="s-objetos"></section>
+      <section class="secao" id="s-regras"></section>
+      <aside id="painel" aria-live="polite"></aside>
+    </main>
+    <footer class="rodape-principal" id="rodapePrincipal"></footer>
+  </div>
+</div>
+<script type="application/json" id="dados">/*__DADOS__*/</script>
+<script>
+(() => {
+  const D = JSON.parse(document.getElementById('dados').textContent);
+  const NOS = Object.fromEntries(D.mapa.nos.map(n => [n.id, n]));
+  const ARESTAS = D.mapa.arestas;
+  const P = D.processo;
+  const EH_MODULO = D.mapa.meta.tipoDeProjeto === 'modulo-java';
+  const DO_PROJETO = EH_MODULO ? 'da customização' : 'do addon', PELO_PROJETO = EH_MODULO ? 'pela customização' : 'pelo addon';
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const $ = (sel, raiz = document) => raiz.querySelector(sel);
+  // telas, cadastros, tabelas e botões de ação aparecem pelo nome que o usuário vê, com o nome técnico entre parênteses
+  const rotuloDoTipo = a => a.rotulo || '@' + a.tipo;
+  const rotuloDe = id => { const n = NOS[id], d = n?.descricao; return (['tela', 'cadastro', 'tabela'].includes(TIPO(id)) || n?.botao || n?.registrado) && d && n?.tipo !== 'externa' && d !== nomeCurto(id) ? `${d} (${nomeCurto(id)})` : nomeCurto(id); };
+  const nomeCurto = id => (NOS[id]?.nome) || id.split(':')[1] || id;
+  const TIPO = id => id.split(':')[0];
+  const ROTULO_TIPO = {tela:'Tela', cadastro:'Cadastro', servico:'Serviço', classe:'Classe', tabela:'Tabela', objeto:'Banco'};
+
+  // ---------- geometria do processo ----------
+  const LARG = 172, ALT = 96, COL = 212, RAIA_ALT = 140, GUTTER = 104, TOPO = 14, ESCALA_MINIMA = 0.72, FOLGA_DA_PONTA = 1, RECUO_DO_COTOVELO = 20, RAIO_DO_COTOVELO = 6, VAO_DA_VOLTA = 14;
+  let selecionado = null, destaqueBusca = null, LARGURA_CENA = 0, ALTURA_CENA = 0;
+
+  const posicao = n => {
+    const i = Math.max(0, P.raias.findIndex(r => r.id === n.raia));
+    return {x: GUTTER + n.coluna * COL, y: TOPO + i * RAIA_ALT + (RAIA_ALT - ALT) / 2 + 8};
+  };
+  const maxCol = Math.max(...P.nos.map(n => n.coluna));
+
+  function desenharProcesso() {
+    const sec = $('#s-processo');
+    sec.innerHTML = `
+      <p class="intro">${esc(P.descricao || '')} Clique em um passo para ver o que o sustenta no código. Use a busca para ver em quais passos uma tabela ou classe é usada.</p>
+      <div class="fases">${(P.fases || []).map(f => `<span class="chip">${esc(f.label)}</span>`).join('')}</div>
+      <div id="palco"></div>
+      <div class="cartoes">${(P.cartoes || []).map(c => `<div class="cartao"><h4>${esc(c.titulo)}</h4><ul>${c.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+    const palco = $('#palco');
+    LARGURA_CENA = GUTTER + (maxCol + 1) * COL + 24;
+    ALTURA_CENA = TOPO + 3 * RAIA_ALT + 12;
+    palco.style.width = '100%';
+    palco.innerHTML = `<div id="cena" style="width:${LARGURA_CENA}px;height:${ALTURA_CENA}px"><div id="camada-raias"></div><svg id="arestas" width="${LARGURA_CENA}" height="${ALTURA_CENA}"><defs><marker id="seta" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--aresta)"/></marker><marker id="seta-ativa" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--verde-apoio)"/></marker></defs></svg></div>`;
+    const cena = $('#cena');
+    P.nos.forEach(n => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'no' + (n.ausentes?.length ? ' ausente' : ''); b.dataset.id = n.id;
+      b.innerHTML = `<span class="t">${esc(n.titulo)}</span><span class="s">${esc(n.detalhe || '')}</span><span class="chips">${n.camadas.map(c => `<span class="chip ${c}">${c}</span>`).join('')}</span>`;
+      b.addEventListener('click', () => selecionarNo(n.id));
+      cena.appendChild(b);
+    });
+    posicionar(false);
+    ajustarEscala();
+  }
+
+  // A cena cabe na largura quando dá (sem passar de ESCALA_MINIMA, para o texto continuar legível);
+  // abaixo disso, rola na horizontal.
+  function ajustarEscala() {
+    const palco = $('#palco'), cena = $('#cena');
+    if (!cena || !palco.clientWidth) return;
+    const escala = Math.max(ESCALA_MINIMA, Math.min(1, (palco.clientWidth - 2) / LARGURA_CENA));
+    cena.style.transform = `scale(${escala})`;
+    palco.style.height = (ALTURA_CENA * escala + 2) + 'px';
+    palco.style.overflowX = escala * LARGURA_CENA > palco.clientWidth ? 'auto' : 'hidden';
+  }
+
+  function posicionar(animar) {
+    const palco = $('#palco');
+    const camada = $('#camada-raias');
+    camada.innerHTML = P.raias.map((r, i) => `<div class="raia" style="top:${TOPO + i * RAIA_ALT}px;height:${RAIA_ALT}px"><span class="rotulo">${esc(r.label)}</span></div>`).join('');
+    P.nos.forEach(n => {
+      const el = $(`.no[data-id="${n.id}"]`);
+      const {x, y} = posicao(n);
+      el.style.setProperty('--x', x + 'px'); el.style.setProperty('--y', y + 'px');
+    });
+    const svg = $('#arestas');
+    svg.style.opacity = animar ? 0 : 1;
+    clearTimeout(posicionar.t);
+    posicionar.t = setTimeout(() => { desenharArestas(); svg.style.opacity = 1; }, animar ? 460 : 0);
+    if (!animar) desenharArestas();
+  }
+
+  function caminhoAresta(a, b) {
+    const pa = posicao(a), pb = posicao(b);
+    if (a.coluna === b.coluna) {
+      const baixo = pb.y > pa.y;
+      const x = pa.x + LARG / 2, y1 = baixo ? pa.y + ALT : pa.y, y2 = baixo ? pb.y : pb.y + ALT;
+      return `M${x} ${y1} L${x} ${y2}`;
+    }
+    if (b.coluna < a.coluna) {       // volta: por baixo dos cartões, sem atravessar os que estão no meio
+      const xa = pa.x + LARG / 2, xb = pb.x + LARG / 2, ya = pa.y + ALT, yb = pb.y + ALT, yv = Math.max(ya, yb) + VAO_DA_VOLTA, r = RAIO_DO_COTOVELO;
+      return `M${xa} ${ya} V${yv - r} Q${xa} ${yv} ${xa - r} ${yv} H${xb + r} Q${xb} ${yv} ${xb} ${yv - r} V${yb + FOLGA_DA_PONTA}`;
+    }
+    // cotovelo: sai reto do lado do nó, sobe ou desce no vão antes do destino e entra reto no centro do nó
+    const x1 = pa.x + LARG, y1 = pa.y + ALT / 2, x2 = pb.x - FOLGA_DA_PONTA, y2 = pb.y + ALT / 2;
+    if (Math.abs(y2 - y1) < 2) return `M${x1} ${y1} H${x2}`;
+    const xm = x2 - RECUO_DO_COTOVELO, sinal = y2 > y1 ? 1 : -1, r = Math.min(RAIO_DO_COTOVELO, Math.abs(y2 - y1) / 2, xm - x1);
+    return `M${x1} ${y1} H${xm - r} Q${xm} ${y1} ${xm} ${y1 + sinal * r} V${y2 - sinal * r} Q${xm} ${y2} ${xm + r} ${y2} H${x2}`;
+  }
+
+  function desenharArestas() {
+    const svg = $('#arestas');
+    svg.querySelectorAll('path.aresta').forEach(p => p.remove());
+    const noPorId = Object.fromEntries(P.nos.map(n => [n.id, n]));
+    const ativas = selecionado ? caminhoAte(selecionado) : null;
+    P.ligacoes.forEach(l => {
+      const a = noPorId[l.de], b = noPorId[l.para];
+      if (!a || !b) return;
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const ehAtiva = ativas && ativas.has(l.de + '>' + l.para);
+      p.setAttribute('d', caminhoAresta(a, b));
+      p.setAttribute('pathLength', '1');
+      p.setAttribute('class', 'aresta' + (l.tracejada ? ' tracejada' : '') + (ativas ? (ehAtiva ? ' ativa' : ' apagada') : ''));
+      p.setAttribute('marker-end', ehAtiva ? 'url(#seta-ativa)' : 'url(#seta)');
+      svg.appendChild(p);
+    });
+  }
+
+  function caminhoAte(id) {
+    const pais = {};
+    P.ligacoes.forEach(l => (pais[l.para] = pais[l.para] || []).push(l.de));
+    const arestas = new Set(), vistos = new Set([id]), fila = [id];
+    while (fila.length) {
+      const atual = fila.shift();
+      (pais[atual] || []).forEach(p => { arestas.add(p + '>' + atual); if (!vistos.has(p)) { vistos.add(p); fila.push(p); } });
+    }
+    return arestas;
+  }
+
+  function aplicarEstadoDosNos() {
+    const alcance = destaqueBusca ? new Set(P.nos.filter(n => n.alcance.includes(destaqueBusca)).map(n => n.id)) : null;
+    P.nos.forEach(n => {
+      const el = $(`.no[data-id="${n.id}"]`);
+      el.classList.toggle('sel', n.id === selecionado);
+      el.classList.toggle('usa', !!alcance && alcance.has(n.id));
+      el.classList.toggle('apagado', !!alcance && !alcance.has(n.id));
+    });
+    $('#dicaBusca').textContent = alcance ? `${alcance.size} passo(s)` : '';
+  }
+
+  function selecionarNo(id) {
+    selecionado = selecionado === id ? null : id;
+    aplicarEstadoDosNos();
+    desenharArestas();
+    if (selecionado) painelDoNo(P.nos.find(n => n.id === id)); else fecharPainel();
+  }
+
+  // ---------- painel ----------
+  const painel = $('#painel');
+  // cada subtítulo (h5) e o que vem até o próximo vira um bloco recolhível; o que o usuário abriu continua aberto no próximo painel
+  const blocosAbertos = new Set();
+  function recolherBlocos(raiz) {
+    [...raiz.querySelectorAll('h5')].forEach(h5 => {
+      const titulo = h5.textContent.trim(), conteudo = document.createElement('div'), bloco = document.createElement('details');
+      conteudo.className = 'conteudo-bloco';
+      for (let x = h5.nextElementSibling; x && x.tagName !== 'H5'; x = h5.nextElementSibling) conteudo.appendChild(x);
+      const itens = conteudo.querySelectorAll('.env, .regra, table.t tr:not(:first-child)').length;
+      bloco.className = 'bloco'; bloco.open = blocosAbertos.has(titulo);
+      bloco.innerHTML = `<summary>${esc(titulo)}${itens ? `<span class="qtd">${itens}</span>` : ''}</summary>`;
+      bloco.appendChild(conteudo);
+      bloco.addEventListener('toggle', () => bloco.open ? blocosAbertos.add(titulo) : blocosAbertos.delete(titulo));
+      h5.replaceWith(bloco);
+    });
+  }
+  const abrirPainel = html => { painel.innerHTML = `<button class="fechar" type="button" aria-label="Fechar">×</button>${html}`; recolherBlocos(painel); painel.classList.add('aberto'); $('.fechar', painel).addEventListener('click', () => { selecionado = null; aplicarEstadoDosNos(); desenharArestas(); fecharPainel(); }); };
+  const fecharPainel = () => painel.classList.remove('aberto');
+  let voltarPara = null;
+
+  const linhaEnv = id => {
+    const n = NOS[id]; if (!n) return '';
+    const extra = n.tipo === 'externa' ? 'nativa do Sankhya' : (TIPO(id) === 'servico' ? (n.metodos || []).join(', ') : (n.compartilhado?.length ? 'compartilhado: ' + n.compartilhado.join(', ') : ''));
+    return `<button class="env" type="button" data-ent="${esc(id)}"><span class="tipo">${ROTULO_TIPO[TIPO(id)] || TIPO(id)}</span><span>${esc(rotuloDe(id))}${extra ? ` <small>${esc(extra)}</small>` : ''}</span></button>`;
+  };
+  const ligarEnv = raiz => raiz.querySelectorAll('[data-ent]').forEach(b => b.addEventListener('click', () => painelDaEntidade(b.dataset.ent)));
+
+  function painelDoNo(n) {
+    voltarPara = () => painelDoNo(n);
+    const grupos = {tela:[], servico:[], classe:[], tabela:[]};
+    n.ancoras.forEach(a => (grupos[TIPO(a.id) === 'cadastro' ? 'tela' : TIPO(a.id)] || []).push(a));
+    const bloco = (titulo, lista) => lista.length ? `<h5>${titulo}</h5><div class="lista-env">${lista.map(a => linhaEnv(a.id) + (a.metodo ? `<div class="sub" style="margin:-2px 0 2px 10px">método <code>${esc(a.metodo)}</code>${descricaoDoMetodo(a.id, a.metodo) ? ' · ' + esc(descricaoDoMetodo(a.id, a.metodo)) : ''}</div>` : '')).join('')}</div>` : '';
+    const regras = (n.regras || []).concat(n.mensagens || []);
+    abrirPainel(`<h3>${esc(n.titulo)}</h3><p class="sub">${esc(n.detalhe || '')}</p>
+      <div>${n.camadas.map(c => `<span class="chip ${c}">${c}</span>`).join(' ')}</div>
+      ${n.ausentes?.length ? `<div class="regra" style="border-left-color:var(--danger)"><b>Não encontrado no código:</b> ${n.ausentes.map(a => `<code>${esc(a)}</code>`).join(' ')}. O passo cita o que não existe mais; revisar o processo.</div>` : ''}
+      <p>${esc(n.descricao || '')}</p>
+      ${bloco('Tela', grupos.tela)}${bloco('Serviço', grupos.servico)}${bloco('Classes', grupos.classe)}${bloco('Tabelas', grupos.tabela)}${n.objetos?.length ? `<h5>Objetos de banco</h5><div class="lista-env">${n.objetos.map(linhaEnv).join('')}</div>` : ''}
+      ${regras.length ? `<h5>Regras e bloqueios</h5>${regras.map(r => `<div class="regra">${esc(r)}</div>`).join('')}` : ''}
+      ${n.transversal?.length ? `<h5>Transversal</h5><p class="sub">Usado também pela maioria dos outros passos (autorização, transação, log).</p><div class="lista-env">${n.transversal.map(linhaEnv).join('')}</div>` : ''}
+      ${n.depende?.length ? `<h5>Também usa</h5><p class="sub">Rastreado a partir dos métodos do passo. Chamada por reflexão ou por interface sem implementação no projeto não aparece.</p><div class="lista-env">${n.depende.map(linhaEnv).join('')}</div>` : ''}`);
+    ligarEnv(painel);
+  }
+
+  // mensagens de bloqueio agrupadas pelo método (evento) que as lança: beforeUpdate, beforeDelete, confirmar...
+  const mensagensPorMetodo = classe => Object.entries(classe?.fluxo || {}).filter(([, f]) => f.mensagens?.length)
+    .map(([m, f]) => `<div class="sub" style="margin:8px 0 2px"><code>${esc(m === '<init>' ? 'construtor' : m)}</code></div>${f.mensagens.map(x => `<div class="regra">${esc(x)}</div>`).join('')}`).join('');
+  const descricaoDoMetodo = (idServico, metodo) => NOS[NOS[idServico]?.classe]?.descricoesDosMetodos?.[metodo] || '';
+  const usadoEm = id => P.nos.filter(n => n.alcance.includes(id));
+  const arestasDe = (id, tipos) => ARESTAS.filter(a => a.de === id && (!tipos || tipos.includes(a.tipo)));
+  const arestasPara = (id, tipos) => ARESTAS.filter(a => a.para === id && (!tipos || tipos.includes(a.tipo)));
+  const passosHtml = id => { const u = usadoEm(id); return u.length ? `<h5>Usado nos passos</h5><div class="lista-env">${u.map(n => `<button class="env" type="button" data-passo="${n.id}"><span class="tipo">Passo</span><span>${esc(n.titulo)}</span></button>`).join('')}</div>` : ''; };
+  const ligarPassos = raiz => raiz.querySelectorAll('[data-passo]').forEach(b => b.addEventListener('click', () => { navegar('processo'); selecionarNo(b.dataset.passo); }));
+
+  function painelDaEntidade(id) {
+    const n = NOS[id]; if (!n) return;
+    const volta = voltarPara ? `<button class="voltar" type="button" id="voltar">← voltar</button>` : '';
+    let corpo = '';
+    if (TIPO(id) === 'tabela') {
+      const rel = arestasDe(id, ['relaciona']).map(a => `<tr><td>${esc(nomeCurto(a.para))}</td><td>${esc(a.detalhe || '')}</td></tr>`).join('');
+      const relRev = arestasPara(id, ['relaciona']).map(a => `<tr><td>${esc(nomeCurto(a.de))}</td><td>${esc(a.detalhe || '')}</td></tr>`).join('');
+      const objs = arestasPara(id, ['acessa', 'observa']).map(a => a.de);
+      const objetosSobre = arestasPara(id, ['sobre']).map(a => linhaEnv(a.de)).join('');
+      const bloqueios = [...new Set(arestasPara(id, ['observa']).map(a => a.de))].map(c => [c, mensagensPorMetodo(NOS[c])]).filter(([, t]) => t)
+        .map(([c, t]) => `<div class="sub" style="margin:10px 0 0"><b>${esc(nomeCurto(c))}</b></div>${t}`).join('');
+      corpo = `<p class="sub">${esc(n.descricao || (n.tipo === 'externa' ? `Entidade nativa do Sankhya, usada ${PELO_PROJETO}.` : ''))}</p>${n.compartilhado?.length ? `<p class="sub">Também tocada por outro pacote: ${esc(n.compartilhado.join(', '))}.</p>` : ''}
+        ${n.campos?.length ? `<h5>Campos</h5><table class="t"><tr><th>Campo</th><th>Descrição</th><th>Tipo</th><th>Aba</th></tr>${n.campos.map(c => `<tr><td><code>${esc(c.nome)}</code>${n.chave?.includes(c.nome) ? ' 🔑' : ''}${c.obrigatorio ? ' *' : ''}</td><td>${esc(c.descricao)}</td><td>${esc(c.tipoDado)}${c.tamanho ? '(' + esc(c.tamanho) + ')' : ''}</td><td>${esc(c.aba === '__main' ? 'principal' : c.aba)}${c.grupo ? ' / ' + esc(c.grupo) : ''}</td></tr>`).join('')}</table>` : ''}
+        ${rel ? `<h5>Liga com</h5><table class="t"><tr><th>Tabela</th><th>Por</th></tr>${rel}</table>` : ''}
+        ${relRev ? `<h5>Ligada por</h5><table class="t"><tr><th>Tabela</th><th>Por</th></tr>${relRev}</table>` : ''}
+        ${bloqueios ? `<h5>Regras de bloqueio</h5><p class="sub">Listeners que observam esta tabela e recusam a operação.</p>${bloqueios}` : ''}
+        ${objetosSobre ? `<h5>Objetos de banco</h5><div class="lista-env">${objetosSobre}</div>` : ''}
+        ${objs.length ? `<h5>Acessada por</h5><div class="lista-env">${[...new Set(objs)].map(linhaEnv).join('')}</div>` : ''}`;
+    } else if (TIPO(id) === 'classe') {
+      const anot = (n.anotacoes || []).map(a => `${rotuloDoTipo(a)}${a.serviceName ? ' ' + a.serviceName : ''}${a.instanceNames ? ' → ' + a.instanceNames.join(', ') : ''}`).join(' · ');
+      const usa = arestasDe(id, ['usa']).map(a => a.para), tabs = arestasDe(id, ['acessa', 'observa']).map(a => a.para);
+      const cfg = n.configuracao || {};
+      const linhasDaConfiguracao = [['Entidade', cfg.entidadeTexto], ['Tipo', cfg.tipo], ['Descrição sugerida', cfg.descricaoSugerida]].filter(([, v]) => v)
+        .map(([k, v]) => `<p style="margin:0 0 4px"><span class="sub">${k}:</span> ${esc(v)}</p>`).join('')
+        + (cfg.parametros?.length ? `<p class="sub" style="margin:8px 0 2px">Parâmetros do botão</p>${cfg.parametros.map(p => `<p style="margin:0 0 2px"><code>${esc(p.nome)}</code> ${esc(p.texto)}</p>`).join('')}` : '');
+      corpo = `<p class="sub">${esc(n.pacote)} · ${plural(n.linhas, 'linha', 'linhas')}${n.compartilhado?.length ? ' · de outro pacote (' + esc(n.compartilhado.join(', ')) + ')' : ''}</p><p><code>${esc(n.arquivo)}</code></p>${anot ? `<p>${esc(anot)}</p>` : ''}
+        ${linhasDaConfiguracao ? `<h5>Configuração no Sankhya</h5>${linhasDaConfiguracao}` : ''}
+        ${n.metodos?.length ? `<h5>Métodos públicos</h5><p>${n.metodos.map(m => `<code>${esc(m)}</code>`).join(' ')}</p>` : ''}
+        ${n.mensagens?.length ? `<h5>Mensagens de bloqueio</h5>${mensagensPorMetodo(n) || n.mensagens.map(m => `<div class="regra">${esc(m)}</div>`).join('')}` : ''}
+        ${tabs.length ? `<h5>Tabelas</h5><div class="lista-env">${[...new Set(tabs)].map(linhaEnv).join('')}</div>` : ''}
+        ${usa.length ? `<h5>Usa</h5><div class="lista-env">${usa.slice(0, 14).map(linhaEnv).join('')}${usa.length > 14 ? `<small>e mais ${usa.length - 14}</small>` : ''}</div>` : ''}`;
+    } else if (TIPO(id) === 'objeto') {
+      const sobre = arestasDe(id, ['sobre']).map(a => a.para), usadoPor = arestasPara(id, ['executa']).map(a => a.de);
+      corpo = `<p class="sub">${esc(n.tipoObjeto)}${n.descricao ? ' · ' + esc(n.descricao) : ''}</p>
+        ${n.operacoes?.length ? `<p class="sub">Operações: ${esc(n.operacoes.join(', '))}</p>` : ''}${n.cria?.length ? `<p class="sub">Cria: ${esc(n.cria.map(c => c.tipo + ' ' + c.nome).join(', '))}</p>` : ''}${n.tabelas?.length ? `<h5>Tabelas que o SQL toca</h5><div class="lista-env">${n.tabelas.map(linhaEnv).join('')}</div>` : ''}
+        <h5>${n.origem === 'recurso' ? 'Arquivo' : 'Script'}</h5><div>${n.scripts.map(sc => `<p style="margin:0 0 6px"><code>${esc(sc.arquivo)}</code>${sc.ordem ? ` · ordem ${esc(sc.ordem)}` : ''}${sc.titulo ? `<br><span class="sub">${esc(sc.titulo)}</span>` : ''}</p>`).join('')}<p class="sub">${n.origem === 'recurso' ? '' : (n.executar ? 'Executa: ' + esc(n.executar) + ' · ' : '') + (n.dialetos.length ? 'dialetos: ' + esc(n.dialetos.join(', ')) : 'sem comando de dialeto lido')}</p></div>
+        ${sobre.length ? `<h5>Sobre a tabela</h5><div class="lista-env">${sobre.map(linhaEnv).join('')}</div>` : ''}
+        ${usadoPor.length ? `<h5>Chamado por</h5><div class="lista-env">${[...new Set(usadoPor)].map(linhaEnv).join('')}</div>` : ''}`;
+    } else if (TIPO(id) === 'servico') {
+      const tela = arestasPara(id, ['chama']).map(a => a.de);
+      corpo = `<p class="sub">Serviço chamado pela tela</p><h5>Métodos</h5><div>${(n.metodos || []).map(m => `<p style="margin:0 0 6px"><code>${esc(m)}</code>${descricaoDoMetodo(id, m) ? `<br><span class="sub">${esc(descricaoDoMetodo(id, m))}</span>` : ''}</p>`).join('')}</div>
+        <h5>Implementado por</h5><div class="lista-env">${linhaEnv(n.classe)}</div>
+        ${tela.length ? `<h5>Chamado por</h5><div class="lista-env">${[...new Set(tela)].map(linhaEnv).join('')}</div>` : ''}`;
+    } else {
+      const chama = arestasDe(id, ['chama']), mostra = arestasDe(id, ['mostra']), aciona = arestasDe(id, ['aciona']);
+      corpo = `<p class="sub">${n.pasta ? 'Menu: ' + esc(n.pasta) : ''}</p>${n.observacao ? `<p>${esc(n.observacao)}</p>` : ''}
+        ${n.arquivos?.length ? `<h5>Arquivos</h5><p>${n.arquivos.map(a => `<code>${esc(a)}</code>`).join('<br>')}</p>` : ''}
+        ${chama.length ? `<h5>Chama</h5><div class="lista-env">${[...new Set(chama.map(a => a.para))].map(s => linhaEnv(s) + `<div class="sub" style="margin:-2px 0 2px 10px">${chama.filter(a => a.para === s && a.detalhe).map(a => `<code>${esc(a.detalhe)}</code>`).join(' ')}</div>`).join('')}</div>` : ''}
+        ${aciona.length ? `<h5>Ações</h5><div class="lista-env">${aciona.map(a => linhaEnv(a.para)).join('')}</div>` : ''}
+        ${mostra.length ? `<h5>Mostra</h5><div class="lista-env">${mostra.map(a => linhaEnv(a.para)).join('')}</div>` : ''}`;
+    }
+    abrirPainel(`${volta}<h3>${esc(rotuloDe(id))}</h3>${corpo}${passosHtml(id)}`);
+    ligarEnv(painel); ligarPassos(painel);
+    const v = $('#voltar'); if (v) v.addEventListener('click', () => voltarPara && voltarPara());
+  }
+
+  // ---------- outras seções ----------
+  // campo de filtro + "i" com a explicação do que a busca olha; toda seção com lista usa estes três auxiliares
+  // contagem com singular e plural corretos (1 tela, 2 telas)
+  const plural = (n, singular, varios) => `${n} ${n === 1 ? singular : varios}`;
+  const campoDeFiltro = (id, placeholder, dica) => `<div class="filtro"><input id="${id}" placeholder="${placeholder}" aria-label="${placeholder}"><span class="info" tabindex="0" role="note" aria-label="Como a busca funciona" data-dica="${esc(dica)}">i</span></div>`;
+  const grupoDeItens = (titulo, nota, itens) => itens ? `<div class="grupo">${titulo ? `<h3 style="margin:18px 0 2px">${esc(titulo)}</h3>` : ''}${nota ? `<p class="sub" style="margin:0 0 8px">${esc(nota)}</p>` : ''}<div class="grade">${itens}</div></div>` : '';
+  function ligarFiltro(secao, idCampo) {
+    $('#' + idCampo).addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      secao.querySelectorAll('.item').forEach(i => i.style.display = i.textContent.toLowerCase().includes(q) ? '' : 'none');
+      secao.querySelectorAll('.grupo').forEach(g => g.style.display = [...g.querySelectorAll('.item')].some(i => i.style.display !== 'none') ? '' : 'none');   // some o título do grupo vazio
+    });
+  }
+
+  function desenharTabelas() {
+    const tabelas = D.mapa.nos.filter(n => TIPO(n.id) === 'tabela' && n.tipo !== 'externa');
+    $('#s-tabelas').innerHTML = `<p class="intro">Tabelas e views ${DO_PROJETO}, com as ligações entre elas. Clique para ver campos, relações e quem as usa.</p>
+      ${campoDeFiltro('filtroTabelas', 'Filtrar tabelas…', 'A busca olha o nome, a descrição e a quantidade de campos de cada tabela. A tabela aparece se qualquer um deles contiver o texto.')}
+      <div class="grade" id="gradeTabelas">${tabelas.map(t => `<button class="item" type="button" data-t="${t.id}"><b>${esc(t.nome)}</b><span>${esc(t.descricao || t.tipo)} · ${plural(t.campos.length, 'campo', 'campos')}${t.compartilhado?.length ? ' · compartilhada' : ''}</span></button>`).join('')}</div>
+      <div class="er" id="er"></div>`;
+    $('#s-tabelas').querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { desenharEr(b.dataset.t); voltarPara = null; painelDaEntidade(b.dataset.t); }));
+    ligarFiltro($('#s-tabelas'), 'filtroTabelas');
+  }
+  function desenharEr(id) {
+    const vizinhos = new Set(), lig = [];
+    ARESTAS.filter(a => a.tipo === 'relaciona' && (a.de === id || a.para === id)).forEach(a => { vizinhos.add(a.de === id ? a.para : a.de); lig.push(a); });
+    const lista = [...vizinhos], W = 900, H = Math.max(300, 100 + lista.length * 42), cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 50;
+    const pos = {[id]: {x: cx, y: cy}};
+    lista.forEach((v, i) => { const ang = (i / Math.max(1, lista.length)) * Math.PI * 2 - Math.PI / 2; pos[v] = {x: cx + Math.cos(ang) * R * 1.8, y: cy + Math.sin(ang) * R}; });
+    const caixa = (tid, centro) => { const p = pos[tid]; const nome = nomeCurto(tid); const w = Math.max(96, nome.length * 7.4 + 20); return `<g data-e="${esc(tid)}" style="cursor:pointer"><rect x="${p.x - w / 2}" y="${p.y - 15}" width="${w}" height="30" rx="8" style="fill:${centro ? 'var(--er-centro)' : 'var(--er-caixa)'};stroke:${centro ? 'var(--er-centro)' : 'var(--er-borda)'}"/><text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-size="12" style="fill:${centro ? 'var(--er-centro-texto)' : 'var(--er-texto)'}">${esc(nome)}</text></g>`; };
+    // só as caixas e os fios entre elas: o campo da ligação fica no painel da tabela e, aqui, na dica ao passar o mouse
+    $('#er').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W + 100}px;display:block;margin:0 auto">
+      ${lig.map(a => { const p1 = pos[a.de], p2 = pos[a.para]; return `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" style="stroke:var(--aresta)" stroke-width="1.4"><title>${esc(nomeCurto(a.de))} → ${esc(nomeCurto(a.para))}: ${esc(a.detalhe || '')}</title></line>`; }).join('')}
+      ${lista.map(v => caixa(v, false)).join('')}${caixa(id, true)}</svg>`;
+    $('#er').querySelectorAll('[data-e]').forEach(g => g.addEventListener('click', () => { desenharEr(g.dataset.e); voltarPara = null; painelDaEntidade(g.dataset.e); }));
+  }
+  function desenharTelas() {
+    const telas = D.mapa.nos.filter(n => ['tela', 'cadastro'].includes(TIPO(n.id)));
+    const servicos = D.mapa.nos.filter(n => TIPO(n.id) === 'servico');
+    const cartaoDaTela = t => `<button class="item" type="button" data-e="${t.id}"><b>${esc(t.descricao || nomeCurto(t.id))}</b><span>${ROTULO_TIPO[TIPO(t.id)]}${t.pasta ? ' · ' + esc(t.pasta) : ''}</span></button>`;
+    const cartaoDoServico = s => `<button class="item" type="button" data-e="${s.id}"><b>${esc(s.nome)}</b><span>Serviço · ${plural((s.metodos || []).length, 'método', 'métodos')}</span></button>`;
+    $('#s-telas').innerHTML = `<p class="intro">Telas e cadastros do menu, e os serviços que cada tela chama.</p>
+      ${campoDeFiltro('filtroTelas', 'Filtrar telas e serviços…', 'A busca olha o nome, a descrição, a pasta do menu e o tipo (tela, cadastro, serviço) de cada item. O grupo sem item correspondente fica oculto.')}
+      ${grupoDeItens('', '', telas.map(cartaoDaTela).join(''))}${grupoDeItens('Serviços', '', servicos.map(cartaoDoServico).join(''))}`;
+    $('#s-telas').querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => { voltarPara = null; painelDaEntidade(b.dataset.e); }));
+    ligarFiltro($('#s-telas'), 'filtroTelas');
+  }
+  function desenharObjetos() {
+    const classes = D.mapa.nos.filter(n => TIPO(n.id) === 'classe' && n.anotacoes?.length);
+    const objetosDeBanco = D.mapa.nos.filter(n => TIPO(n.id) === 'objeto');
+    const banco = objetosDeBanco.filter(n => n.origem !== 'recurso'), sqls = objetosDeBanco.filter(n => n.origem === 'recurso');
+    const cartaoJava = c => `<button class="item" type="button" data-e="${c.id}"><b>${esc(rotuloDe(c.id))}</b><span>${c.compartilhado?.length ? 'outro pacote · ' : ''}${c.anotacoes.map(rotuloDoTipo).join(' · ')}${c.anotacoes[0].instanceNames?.length ? ' → ' + esc(c.anotacoes[0].instanceNames.join(', ')) : (c.configuracao?.entidadeTexto ? ' · em ' + esc(c.configuracao.entidadeTexto) : '')}</span></button>`;
+    const cartaoBanco = o => `<button class="item" type="button" data-e="${o.id}"><b>${esc(o.nome)}</b><span>${esc(o.tipoObjeto)}${o.tabela ? ' · ' + esc(o.tabela) : ''}${o.operacoes?.length ? ' · ' + esc(o.operacoes.join(', ')) : ''}${o.cria?.length ? ' · cria ' + esc(o.cria.map(c => c.nome).join(', ')) : ''}${o.descricao ? ' · ' + esc(o.descricao) : ''}</span></button>`;
+    const grupo = (titulo, nota, itens, cartao) => grupoDeItens(titulo, nota, itens.map(cartao).join(''));
+    const daRotina = classes.filter(c => !c.compartilhado?.length), deOutros = classes.filter(c => c.compartilhado?.length);
+    const modulo = D.mapa.meta.tipoDeProjeto === 'modulo-java';
+    $('#s-objetos').innerHTML = `<p class="intro">Componentes Java (${modulo ? 'botões de ação, eventos, jobs, regras' : 'serviços, listeners, jobs, ações'}) e objetos de banco (${modulo ? 'scripts da pasta Objetos de Banco, como procedures, views e triggers' : 'scripts de dbscripts, como índices, views, cargas e procedures'}, e arquivos .sql ${modulo ? 'da pasta resources ' : ''}carregados pelo código) que a rotina usa. As demais classes aparecem como dependências nos painéis.</p>` +
+      campoDeFiltro('filtroObjetos', 'Filtrar objetos…', 'A busca olha o nome, o tipo (@listener, INDEX, SQL...), a tabela ligada ao objeto, as operações e a descrição. O grupo sem item correspondente fica oculto.') +
+      grupo('Java: pacote ' + (P.grupo || 'da rotina'), '', daRotina, cartaoJava) +
+      grupo('Java: de outros pacotes', 'Usados ou disparados pela rotina (por exemplo, listeners que reagem às tabelas dela).', deOutros, cartaoJava) +
+      grupo(modulo ? 'Banco (Objetos de Banco)' : 'Banco (dbscripts)', modulo ? 'Objetos criados pelos scripts da customização sobre as tabelas da rotina, ou chamados pelo código dela.' : 'Objetos criados pelos scripts do addon sobre as tabelas da rotina, ou chamados pelo código dela.', banco, cartaoBanco) +
+      grupo('SQL em resources', 'Arquivos .sql que o código Java da rotina carrega. As tabelas que cada um toca aparecem no painel.', sqls, cartaoBanco);
+    $('#s-objetos').querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => { voltarPara = null; painelDaEntidade(b.dataset.e); }));
+    ligarFiltro($('#s-objetos'), 'filtroObjetos');
+  }
+  function desenharRegras() {
+    const classes = D.mapa.nos.filter(n => TIPO(n.id) === 'classe' && n.mensagens?.length);
+    $('#s-regras').innerHTML = `<p class="intro">Mensagens de bloqueio e validação extraídas do código, por classe. A regra de negócio em linguagem de negócio fica na descrição de cada passo do processo.</p>
+      ${campoDeFiltro('filtroRegras', 'Filtrar mensagens…', 'A busca olha o texto das mensagens e também o nome da classe (o título do cartão). Se o nome da classe contiver o texto, todas as mensagens dela aparecem. Senão, só as mensagens que o contêm.')}
+      <div id="listaRegras">${classes.map(c => `<div class="cartao" style="margin-bottom:10px"><h4>${esc(c.nome)}</h4>${c.mensagens.map(m => `<div class="regra">${esc(m)}</div>`).join('')}</div>`).join('')}</div>`;
+    // filtra mensagem por mensagem; o nome da classe que bate mostra o cartão inteiro
+    $('#filtroRegras').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      $('#listaRegras').querySelectorAll('.cartao').forEach(c => {
+        const nomeBate = c.querySelector('h4').textContent.toLowerCase().includes(q);
+        let visiveis = 0;
+        c.querySelectorAll('.regra').forEach(r => { const mostra = nomeBate || r.textContent.toLowerCase().includes(q); r.style.display = mostra ? '' : 'none'; visiveis += mostra; });
+        c.style.display = visiveis ? '' : 'none';
+      });
+    });
+  }
+
+  // ---------- navegação e busca ----------
+  const SECOES = [['processo', 'Processo'], ['tabelas', 'Tabelas'], ['telas', 'Telas e serviços'], ['objetos', 'Objetos'], ['regras', 'Regras']];
+  function navegar(id) {
+    SECOES.forEach(([s, rotulo]) => { $('#s-' + s).classList.toggle('ativa', s === id); if (s === id) $('#tituloSecao').textContent = rotulo; });
+    $('#menu').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.s === id)));
+    // a busca "onde é usado?" age sobre o desenho do processo: só aparece nele
+    $('.busca').style.display = id === 'processo' ? '' : 'none';
+    fecharPainel();
+    if (id === 'processo') ajustarEscala();
+    if (id === 'tabelas' && !$('#er').innerHTML) { const t = D.mapa.nos.find(n => TIPO(n.id) === 'tabela' && n.tipo !== 'externa' && ARESTAS.some(a => a.tipo === 'relaciona' && (a.de === n.id || a.para === n.id))); if (t) desenharEr(t.id); }
+  }
+
+  // ---------- tour: como usar este documento ----------
+  // Texto genérico, só de como usar o arquivo (nada do conteúdo da rotina). Para mudar o roteiro, editar esta lista.
+  // secao: seção que precisa estar aberta | alvo: o que fica em destaque (sem alvo, a caixa vai ao centro)
+  // clique: o destaque é clicável e faz o que o clique faria | preparar: ação antes de mostrar a etapa
+  const ETAPAS_DO_TOUR = [
+    {secao: 'processo', titulo: 'Como usar este documento', texto: 'Este documento é um mapa de uma rotina do projeto. Em poucas etapas você vê onde clicar em cada seção. Use Próximo ou as setas do teclado. Esc sai do tour.'},
+    {secao: 'processo', alvo: '#menu', titulo: 'Menu de seções', texto: 'Cada item do menu abre uma seção do documento. Vamos conhecer cada uma, na ordem.'},
+    {secao: 'processo', alvo: '#palco', titulo: 'Processo', texto: 'Esta é a seção Processo. Cada cartão é um passo da rotina, na ordem em que acontece, e as linhas dizem quem age: Usuário, Sistema ou Resultado. As setas ligam um passo ao seguinte.'},
+    {secao: 'processo', alvo: '.no', clique: true, titulo: 'Abra um passo', texto: 'Clique neste cartão para abrir o painel com os detalhes do passo.'},
+    {secao: 'processo', alvo: '#painel', preparar: 'abrirPainel', titulo: 'Painel do passo', texto: 'Aqui ficam os detalhes do passo. Clique no título de um bloco (Serviço, Classes, Tabelas...) para abrir ou fechar. O que você abriu continua aberto nos outros passos. Clique no nome de um item para ver o detalhe dele e use "← voltar" para retornar.'},
+    {secao: 'processo', alvo: '.busca', preparar: 'fecharPainel', titulo: 'Onde é usado?', texto: 'Digite o nome de uma tabela, classe ou tela: os passos que a usam ficam em destaque. Este campo só aparece na seção Processo.'},
+    {secao: 'processo', alvo: 'nav button[data-s="tabelas"]', clique: true, titulo: 'Próxima seção: Tabelas', texto: 'Clique em Tabelas para abrir a próxima seção.'},
+    {secao: 'tabelas', alvo: '#gradeTabelas', titulo: 'Tabelas', texto: 'Cada cartão é uma tabela ou view da rotina, com a descrição e o número de campos. Clique em um cartão para ver os campos e as ligações no painel.'},
+    {secao: 'tabelas', alvo: '#s-tabelas .filtro', titulo: 'Filtrar a lista', texto: 'Digite aqui para reduzir a lista. Passe o mouse ou o foco no "i" ao lado para ver o que a busca considera. Toda seção com lista tem um campo assim.'},
+    {secao: 'tabelas', alvo: '#er', titulo: 'Diagrama de ligações', texto: 'Mostra a tabela escolhida no centro e as tabelas ligadas a ela. Clique em uma caixa para trocar a tabela. Passe o mouse sobre um fio para ver por qual campo elas se ligam.'},
+    {secao: 'tabelas', alvo: 'nav button[data-s="telas"]', clique: true, titulo: 'Próxima seção: Telas e serviços', texto: 'Clique em Telas e serviços para abrir a próxima seção.'},
+    {secao: 'telas', alvo: '#s-telas .grade', titulo: 'Telas e serviços', texto: 'As telas e os cadastros do menu do sistema e os serviços que elas chamam. Clique em um item para ver o que ele usa e quem o usa.'},
+    {secao: 'telas', alvo: 'nav button[data-s="objetos"]', clique: true, titulo: 'Próxima seção: Objetos', texto: 'Clique em Objetos para abrir a próxima seção.'},
+    {secao: 'objetos', alvo: '#s-objetos .grade', titulo: 'Objetos', texto: 'Os componentes de código e os objetos de banco da rotina, separados em grupos. Clique em um item para ver os detalhes. O campo de filtro acima reduz a lista e esconde os grupos sem resultado.'},
+    {secao: 'objetos', alvo: 'nav button[data-s="regras"]', clique: true, titulo: 'Próxima seção: Regras', texto: 'Clique em Regras para abrir a última seção.'},
+    {secao: 'regras', alvo: '#listaRegras', titulo: 'Regras', texto: 'As mensagens de bloqueio e validação do código, agrupadas por classe. Use o campo de filtro para achar uma mensagem pelo texto ou pelo nome da classe.'},
+    {secao: 'regras', alvo: '#tema', titulo: 'Tema claro ou escuro', texto: 'Troque o tema aqui. O documento lembra a sua escolha neste navegador.'},
+    {secao: 'regras', titulo: 'Pronto', texto: 'Para rever, clique em Tour a qualquer momento: ele começa pela seção em que você estiver.'},
+  ];
+  const PREPARAR_DO_TOUR = {
+    abrirPainel: () => { if (selecionado == null && P.nos.length) selecionarNo(P.nos[0].id); },
+    fecharPainel: () => { if (painel.classList.contains('aberto')) { selecionado = null; aplicarEstadoDosNos(); desenharArestas(); fecharPainel(); } },
+  };
+  const ESPERA_DO_PAINEL_MS = 340, ESPERA_DA_SECAO_MS = 60, RESPIRO_DO_DESTAQUE = 6, DISTANCIA_DA_CAIXA = 14, MARGEM_DA_TELA = 12;
+
+  function iniciarTour() {
+    const raiz = document.createElement('div');
+    raiz.id = 'tour'; raiz.hidden = true;
+    raiz.innerHTML = `<div class="tour-bloqueio"></div><button type="button" class="tour-foco" tabindex="-1" aria-hidden="true"></button>
+      <div class="tour-caixa" role="dialog" aria-modal="true" aria-labelledby="tourTitulo"><p class="tour-contador"></p><h4 id="tourTitulo"></h4><p class="tour-texto"></p>
+      <div class="tour-acoes"><button type="button" data-a="pular">Pular tour</button><span></span><button type="button" data-a="voltar">Voltar</button><button type="button" class="primario" data-a="proximo">Próximo</button></div></div>`;
+    document.body.appendChild(raiz);
+    const foco = $('.tour-foco', raiz), caixa = $('.tour-caixa', raiz), botao = a => $(`[data-a="${a}"]`, raiz);
+    let indice = 0, alvoAtual = null, retorno = null;
+    const secaoAtiva = () => SECOES.find(([s]) => $('#s-' + s).classList.contains('ativa'))[0];
+    const aparece = el => !!el && el.getClientRects().length > 0;
+
+    function colocarCaixa(r) {
+      const w = caixa.offsetWidth, h = caixa.offsetHeight, L = innerWidth, A = innerHeight;
+      const limitaX = x => Math.min(Math.max(x, MARGEM_DA_TELA), L - w - MARGEM_DA_TELA), limitaY = y => Math.min(Math.max(y, MARGEM_DA_TELA), A - h - MARGEM_DA_TELA);
+      if (!r) return [limitaX((L - w) / 2), limitaY((A - h) / 2)];
+      const tentativas = [   // abaixo, acima, à esquerda, à direita: a primeira que cabe sem cobrir o destaque
+        [limitaX(r.left), r.bottom + DISTANCIA_DA_CAIXA, r.bottom + DISTANCIA_DA_CAIXA + h <= A - MARGEM_DA_TELA],
+        [limitaX(r.left), r.top - DISTANCIA_DA_CAIXA - h, r.top - DISTANCIA_DA_CAIXA - h >= MARGEM_DA_TELA],
+        [r.left - DISTANCIA_DA_CAIXA - w, limitaY(r.top), r.left - DISTANCIA_DA_CAIXA - w >= MARGEM_DA_TELA],
+        [r.right + DISTANCIA_DA_CAIXA, limitaY(r.top), r.right + DISTANCIA_DA_CAIXA + w <= L - MARGEM_DA_TELA]];
+      const cabe = tentativas.find(t => t[2]);
+      return cabe ? [cabe[0], cabe[1]] : [limitaX((L - w) / 2), limitaY(A - h - MARGEM_DA_TELA)];
+    }
+
+    function posicionarTour() {
+      const etapa = ETAPAS_DO_TOUR[indice], r = alvoAtual ? alvoAtual.getBoundingClientRect() : null;
+      raiz.classList.toggle('sem-alvo', !r);
+      if (r) {
+        foco.style.cssText = `top:${r.top - RESPIRO_DO_DESTAQUE}px;left:${r.left - RESPIRO_DO_DESTAQUE}px;width:${r.width + 2 * RESPIRO_DO_DESTAQUE}px;height:${r.height + 2 * RESPIRO_DO_DESTAQUE}px`;
+        foco.classList.toggle('clicavel', !!etapa.clique);
+      }
+      const [x, y] = colocarCaixa(r);
+      caixa.style.left = x + 'px'; caixa.style.top = y + 'px';
+    }
+
+    function mostrar(i, sentido) {
+      if (i >= ETAPAS_DO_TOUR.length) return fechar();
+      if (i < 0) return mostrar(0, 1);
+      indice = i;
+      const etapa = ETAPAS_DO_TOUR[i];
+      if (etapa.secao !== secaoAtiva()) navegar(etapa.secao);
+      if (etapa.preparar) PREPARAR_DO_TOUR[etapa.preparar]();
+      setTimeout(() => {
+        const el = etapa.alvo ? document.querySelector(etapa.alvo) : null;
+        if (etapa.alvo && !aparece(el)) return mostrar(i + sentido, sentido);       // este documento não tem o que mostrar aqui
+        alvoAtual = el;
+        if (el) el.scrollIntoView({block: 'center', inline: 'nearest'});
+        $('.tour-contador', raiz).textContent = `Etapa ${i + 1} de ${ETAPAS_DO_TOUR.length}`;
+        $('#tourTitulo', raiz).textContent = etapa.titulo;
+        $('.tour-texto', raiz).textContent = etapa.texto;
+        botao('voltar').style.visibility = i === 0 ? 'hidden' : '';
+        botao('proximo').textContent = i === ETAPAS_DO_TOUR.length - 1 ? 'Concluir' : 'Próximo';
+        posicionarTour();
+        botao('proximo').focus({preventScroll: true});
+      }, etapa.preparar === 'abrirPainel' ? ESPERA_DO_PAINEL_MS : ESPERA_DA_SECAO_MS);
+    }
+
+    function abrir() {
+      retorno = document.activeElement;
+      raiz.hidden = false;
+      mostrar(Math.max(0, ETAPAS_DO_TOUR.findIndex(e => e.secao === secaoAtiva())), 1);     // começa na seção em que a pessoa está
+    }
+    function fechar() {
+      raiz.hidden = true;
+      PREPARAR_DO_TOUR.fecharPainel();
+      if (retorno && retorno.focus) retorno.focus({preventScroll: true});
+    }
+    const proximo = () => mostrar(indice + 1, 1), voltar = () => mostrar(indice - 1, -1);
+
+    $('#tourBtn').addEventListener('click', abrir);
+    botao('proximo').addEventListener('click', proximo);
+    botao('voltar').addEventListener('click', voltar);
+    botao('pular').addEventListener('click', fechar);
+    foco.addEventListener('click', () => { if (alvoAtual) alvoAtual.click(); proximo(); });     // etapa de clique: faz o clique e segue
+    addEventListener('resize', () => { if (!raiz.hidden) posicionarTour(); });
+    $('#conteudo').addEventListener('scroll', () => { if (!raiz.hidden) posicionarTour(); });
+    document.addEventListener('keydown', e => {
+      if (raiz.hidden) return;
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); fechar(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); proximo(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); voltar(); }
+      else if (e.key === 'Tab') {                                  // o foco fica dentro da caixa
+        const itens = [...caixa.querySelectorAll('button')].filter(b => b.style.visibility !== 'hidden');
+        const i = itens.indexOf(document.activeElement);
+        e.preventDefault();
+        itens[(i + (e.shiftKey ? -1 : 1) + itens.length) % itens.length].focus();
+      }
+    }, true);
+  }
+
+  function iniciar() {
+    $('#rotinaTitulo').textContent = P.titulo;
+    $('#menu').innerHTML = SECOES.map(([id, rotulo], i) => `<button type="button" data-s="${id}"><span class="n">${i + 1}</span>${rotulo}</button>`).join('');
+    $('#menu').querySelectorAll('button').forEach(b => b.addEventListener('click', () => navegar(b.dataset.s)));
+    const est = D.mapa.estatisticas, m = D.mapa.meta;
+    $('#tipoDoProjeto').textContent = 'Arquitetura ' + DO_PROJETO;
+    $('#rodapeLateral').innerHTML = `<b>${esc(m.projeto)}</b><br>${[est.tabelas ? plural(est.tabelas, 'tabela', 'tabelas') : '', est.telas ? plural(est.telas, 'tela', 'telas') : '', est.cadastros ? plural(est.cadastros, 'cadastro', 'cadastros') : '', plural(est.classes, 'classe', 'classes'), est.objetosDeBanco ? plural(est.objetosDeBanco, 'objeto de banco', 'objetos de banco') : ''].filter(Boolean).join(' · ')}<br>${m.escopo ? `Rotina: ${m.escopo.classes} de ${plural(m.escopo.totalClasses, 'classe', 'classes')} ${DO_PROJETO}<br>` : ''}Gerado em ${esc(m.geradoEm)}`;
+    $('#rodapePrincipal').innerHTML = `Fato extraído do código (extrator v${m.extrator}, ${esc(m.geradoEm)}). A descrição dos passos é do processo revisado${P.revisadoPor ? ' por ' + esc(P.revisadoPor) : ''}.`;
+    $('#entidades').innerHTML = D.entidades.map(e => `<option value="${esc(e.nome)}" label="${esc(e.tipo)}">`).join('');
+    desenharProcesso(); desenharTabelas(); desenharTelas(); desenharObjetos(); desenharRegras();
+    navegar('processo');
+    iniciarTour();
+    $('#busca').addEventListener('input', e => {
+      const alvo = D.entidades.find(x => x.nome.toLowerCase() === e.target.value.trim().toLowerCase());
+      destaqueBusca = alvo ? alvo.id : null;
+      aplicarEstadoDosNos();
+    });
+    $('#tema').addEventListener('click', () => {
+      const novo = document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro';
+      document.documentElement.dataset.tema = novo;
+      try { localStorage.setItem('sankhya-arquitetura-tema', novo); } catch (e) { /* armazenamento bloqueado: vale só nesta abertura */ }
+    });
+    addEventListener('resize', ajustarEscala);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && painel.classList.contains('aberto')) { selecionado = null; aplicarEstadoDosNos(); desenharArestas(); fecharPainel(); } });
+  }
+  iniciar();
+})();
+</script>
+</body>
+</html>
