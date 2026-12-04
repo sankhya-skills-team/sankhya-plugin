@@ -42,6 +42,7 @@ sankhya-arquitetura/
     ├── fluxo.py             corpo e chamadas por método (rastreio)
     ├── rascunho.py          tela ou cadastro -> processo.json de partida
     ├── registrar_readme.py  registra o documento no README do projeto (com OK do usuário)
+    ├── readme_indice.py     índice de documentação do README e verificação "em dia" (hash); usado pelo hook gate-readme e pelo sankhya-commit
     ├── afetadas.py          quais arquivos de uma lista pertencem à rotina (aviso de processo defasado)
     ├── gerar_html.py        mapa.json + processo.json -> HTML (e avisos)
     ├── _brand.py            cores, fonte e logo Sankhya (de sankhya-doc-entrega); carrega o DSTech

@@ -34,6 +34,11 @@ Escrito por pessoa (ou por você, revisado). Modelo de referência: um processo 
 | `objeto:sql/arquivo.sql` | arquivo `.sql` de `resources/` (caminho a partir de `resources/`) que o código carrega |
 | `classe:Nome` | classe por nome simples (erro se houver duas); ou `classe:pacote.Nome` |
 | `tabela:Nome` | tabela/view pelo nome ou por qualquer instância dela; tabela nativa (TGF*, AD_*) ou externa citada no dicionário também resolve |
+| `campo:ENTIDADE.CAMPO` | campo adicional de tabela nativa (`campo:TGFPAR.AD_SITUACAO`); sem entidade identificada, `campo:AD_OBSERVACAO` |
+| `dashboard:Nome` | dashboard pelo nome mostrado no documento (título do `.xml`, `<title>` do `.jsp`; nome repetido ganha o arquivo entre parênteses) |
+| `relatorio:nome` | relatório `.jrxml` pelo `name` do `<jasperReport>` |
+
+Campo adicional, dashboard e relatório entram no documento sem âncora quando a rotina usa o campo no código, ou quando o dashboard ou relatório lê tabela própria dela. Para trazer outros, `"escopo": {"incluir": ["dashboard:Nome"]}`.
 
 Âncora inexistente ou ambígua faz `gerar_html.py` sair com erro listando todas.
 

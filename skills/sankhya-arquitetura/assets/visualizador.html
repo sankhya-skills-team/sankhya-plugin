@@ -194,6 +194,9 @@ table.t tr:nth-child(even) td{background:var(--cinza-claro)}
       <section class="secao" id="s-tabelas"></section>
       <section class="secao" id="s-telas"></section>
       <section class="secao" id="s-objetos"></section>
+      <section class="secao" id="s-campos"></section>
+      <section class="secao" id="s-dashboards"></section>
+      <section class="secao" id="s-relatorios"></section>
       <section class="secao" id="s-regras"></section>
       <aside id="painel" aria-live="polite"></aside>
     </main>
@@ -214,9 +217,9 @@ table.t tr:nth-child(even) td{background:var(--cinza-claro)}
   // telas, cadastros, tabelas e botões de ação aparecem pelo nome que o usuário vê, com o nome técnico entre parênteses
   const rotuloDoTipo = a => a.rotulo || '@' + a.tipo;
   const rotuloDe = id => { const n = NOS[id], d = n?.descricao; return (['tela', 'cadastro', 'tabela'].includes(TIPO(id)) || n?.botao || n?.registrado) && d && n?.tipo !== 'externa' && d !== nomeCurto(id) ? `${d} (${nomeCurto(id)})` : nomeCurto(id); };
-  const nomeCurto = id => (NOS[id]?.nome) || id.split(':')[1] || id;
+  const nomeCurto = id => { const n = NOS[id]; return TIPO(id) === 'campo' && n?.entidade ? n.entidade + '.' + n.nome : (n?.nome || id.split(':')[1] || id); };
   const TIPO = id => id.split(':')[0];
-  const ROTULO_TIPO = {tela:'Tela', cadastro:'Cadastro', servico:'Serviço', classe:'Classe', tabela:'Tabela', objeto:'Banco'};
+  const ROTULO_TIPO = {tela:'Tela', cadastro:'Cadastro', servico:'Serviço', classe:'Classe', tabela:'Tabela', objeto:'Banco', dashboard:'Dashboard', relatorio:'Relatório', campo:'Campo adicional'};
 
   // ---------- geometria do processo ----------
   const LARG = 172, ALT = 96, COL = 212, RAIA_ALT = 140, GUTTER = 104, TOPO = 14, ESCALA_MINIMA = 0.72, FOLGA_DA_PONTA = 1, RECUO_DO_COTOVELO = 20, RAIO_DO_COTOVELO = 6, VAO_DA_VOLTA = 14;
@@ -437,6 +440,20 @@ table.t tr:nth-child(even) td{background:var(--cinza-claro)}
         <h5>${n.origem === 'recurso' ? 'Arquivo' : 'Script'}</h5><div>${n.scripts.map(sc => `<p style="margin:0 0 6px"><code>${esc(sc.arquivo)}</code>${sc.ordem ? ` · ordem ${esc(sc.ordem)}` : ''}${sc.titulo ? `<br><span class="sub">${esc(sc.titulo)}</span>` : ''}</p>`).join('')}<p class="sub">${n.origem === 'recurso' ? '' : (n.executar ? 'Executa: ' + esc(n.executar) + ' · ' : '') + (n.dialetos.length ? 'dialetos: ' + esc(n.dialetos.join(', ')) : 'sem comando de dialeto lido')}</p></div>
         ${sobre.length ? `<h5>Sobre a tabela</h5><div class="lista-env">${sobre.map(linhaEnv).join('')}</div>` : ''}
         ${usadoPor.length ? `<h5>Chamado por</h5><div class="lista-env">${[...new Set(usadoPor)].map(linhaEnv).join('')}</div>` : ''}`;
+    } else if (TIPO(id) === 'campo') {
+      const entidade = n.entidade ? 'tabela:' + n.entidade : '', acessadoPor = [...new Set(arestasPara(id, ['acessa']).map(a => a.de))];
+      corpo = `<p class="sub">${n.entidade ? 'Campo adicional da entidade nativa ' + esc(n.entidade) : 'Campo adicional citado no código, sem entidade identificada'}${n.origem === 'codigo' ? ' · provável: o nome começa com AD_ e o projeto não o define como tabela' : ''}</p>
+        ${n.descricao ? `<p>${esc(n.descricao)}</p>` : ''}${n.tipoDado ? `<p class="sub">Tipo: ${esc(n.tipoDado)}${n.tamanho ? '(' + esc(n.tamanho) + ')' : ''}${n.obrigatorio ? ' · obrigatório' : ''}</p>` : ''}
+        ${n.arquivo ? `<p><code>${esc(n.arquivo)}</code></p>` : ''}
+        ${entidade && NOS[entidade] ? `<h5>Entidade</h5><div class="lista-env">${linhaEnv(entidade)}</div>` : ''}
+        ${acessadoPor.length ? `<h5>Acessado por</h5><div class="lista-env">${acessadoPor.map(linhaEnv).join('')}</div>` : ''}`;
+    } else if (TIPO(id) === 'dashboard' || TIPO(id) === 'relatorio') {
+      const tabelasDaConsulta = (n.tabelas || []).filter(t => NOS[t]);
+      corpo = `<p class="sub">${ROTULO_TIPO[TIPO(id)]} · ${esc(n.formato)}${n.descricao ? ' · ' + esc(n.descricao) : ''}</p>
+        <h5>Arquivos</h5><p>${n.arquivos.map(a => `<code>${esc(a)}</code>`).join('<br>')}</p>
+        ${n.pacote ? `<p class="sub">Pacote que sobe ao Sankhya: <code>${esc(n.pacote)}</code></p>` : ''}
+        ${(n.avisos || []).map(a => `<div class="regra" style="border-left-color:var(--danger)">${esc(a)}</div>`).join('')}
+        ${tabelasDaConsulta.length ? `<h5>Tabelas que a consulta cita</h5><div class="lista-env">${tabelasDaConsulta.map(linhaEnv).join('')}</div>` : ''}`;
     } else if (TIPO(id) === 'servico') {
       const tela = arestasPara(id, ['chama']).map(a => a.de);
       corpo = `<p class="sub">Serviço chamado pela tela</p><h5>Métodos</h5><div>${(n.metodos || []).map(m => `<p style="margin:0 0 6px"><code>${esc(m)}</code>${descricaoDoMetodo(id, m) ? `<br><span class="sub">${esc(descricaoDoMetodo(id, m))}</span>` : ''}</p>`).join('')}</div>
@@ -520,6 +537,25 @@ table.t tr:nth-child(even) td{background:var(--cinza-claro)}
     $('#s-objetos').querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => { voltarPara = null; painelDaEntidade(b.dataset.e); }));
     ligarFiltro($('#s-objetos'), 'filtroObjetos');
   }
+  const aoClicarNoItem = secao => secao.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => { voltarPara = null; painelDaEntidade(b.dataset.e); }));
+  function desenharCampos() {
+    const campos = D.mapa.nos.filter(n => TIPO(n.id) === 'campo');
+    const cartao = c => `<button class="item" type="button" data-e="${c.id}"><b>${esc(nomeCurto(c.id))}</b><span>${esc(c.descricao || 'sem descrição')}${c.tipoDado ? ' · ' + esc(c.tipoDado) : ''}${c.origem === 'codigo' ? ' · provável' : ''}</span></button>`;
+    const entidades = [...new Set(campos.map(c => c.entidade).filter(Boolean))].sort();
+    const grupos = entidades.map(e => grupoDeItens('Entidade ' + e, '', campos.filter(c => c.entidade === e).map(cartao).join(''))).join('')
+      + grupoDeItens('Citados no código', 'O nome começa com AD_ e o projeto não o define como tabela. A entidade não foi identificada.', campos.filter(c => !c.entidade).map(cartao).join(''));
+    $('#s-campos').innerHTML = `<p class="intro">Campos adicionais de tabelas nativas ${DO_PROJETO}. ${EH_MODULO ? 'Vêm dos metadados da entidade (campo com prefixo AD_) ou são citados no código.' : 'Vêm das instâncias nativas do dicionário, com o prefixo do addon.'}</p>
+      ${campoDeFiltro('filtroCampos', 'Filtrar campos…', 'A busca olha a entidade, o nome do campo, a descrição e o tipo de dado. O grupo sem item correspondente fica oculto.')}${grupos}`;
+    aoClicarNoItem($('#s-campos')); ligarFiltro($('#s-campos'), 'filtroCampos');
+  }
+  function desenharInventario(secao, tipo, intro, dica) {
+    const itens = D.mapa.nos.filter(n => TIPO(n.id) === tipo);
+    const cartao = n => `<button class="item" type="button" data-e="${n.id}"><b>${esc(n.nome)}</b><span>${esc(n.formato)}${n.descricao ? ' · ' + esc(n.descricao) : ''} · ${plural((n.tabelas || []).length, 'tabela', 'tabelas')}${n.avisos?.length ? ' · aviso' : ''}</span></button>`;
+    $('#s-' + secao).innerHTML = `<p class="intro">${intro}</p>${campoDeFiltro('filtro' + secao, 'Filtrar…', dica)}${grupoDeItens('', '', itens.map(cartao).join(''))}`;
+    aoClicarNoItem($('#s-' + secao)); ligarFiltro($('#s-' + secao), 'filtro' + secao);
+  }
+  const desenharDashboards = () => desenharInventario('dashboards', 'dashboard', `Dashboards ${DO_PROJETO}: nome, arquivo e formato (xml, jsp ou html). As tabelas vêm das consultas. O código JavaScript não é lido.`, 'A busca olha o nome, o formato e a descrição do dashboard.');
+  const desenharRelatorios = () => desenharInventario('relatorios', 'relatorio', `Relatórios (.jrxml) ${DO_PROJETO}: nome, arquivo e as tabelas que a consulta cita.`, 'A busca olha o nome do relatório e a pasta dele.');
   function desenharRegras() {
     const classes = D.mapa.nos.filter(n => TIPO(n.id) === 'classe' && n.mensagens?.length);
     $('#s-regras').innerHTML = `<p class="intro">Mensagens de bloqueio e validação extraídas do código, por classe. A regra de negócio em linguagem de negócio fica na descrição de cada passo do processo.</p>
@@ -538,7 +574,9 @@ table.t tr:nth-child(even) td{background:var(--cinza-claro)}
   }
 
   // ---------- navegação e busca ----------
-  const SECOES = [['processo', 'Processo'], ['tabelas', 'Tabelas'], ['telas', 'Telas e serviços'], ['objetos', 'Objetos'], ['regras', 'Regras']];
+  const SECOES_POSSIVEIS = [['processo', 'Processo'], ['tabelas', 'Tabelas'], ['campos', 'Campos adicionais'], ['telas', 'Telas e serviços'], ['objetos', 'Objetos'], ['dashboards', 'Dashboards'], ['relatorios', 'Relatórios'], ['regras', 'Regras']];
+  const TEM_ITENS = {campos: 'campo', dashboards: 'dashboard', relatorios: 'relatorio'};   // seção opcional só aparece com itens
+  const SECOES = SECOES_POSSIVEIS.filter(([s]) => !TEM_ITENS[s] || D.mapa.nos.some(n => TIPO(n.id) === TEM_ITENS[s]));
   function navegar(id) {
     SECOES.forEach(([s, rotulo]) => { $('#s-' + s).classList.toggle('ativa', s === id); if (s === id) $('#tituloSecao').textContent = rotulo; });
     $('#menu').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.s === id)));
@@ -564,11 +602,17 @@ table.t tr:nth-child(even) td{background:var(--cinza-claro)}
     {secao: 'tabelas', alvo: '#gradeTabelas', titulo: 'Tabelas', texto: 'Cada cartão é uma tabela ou view da rotina, com a descrição e o número de campos. Clique em um cartão para ver os campos e as ligações no painel.'},
     {secao: 'tabelas', alvo: '#s-tabelas .filtro', titulo: 'Filtrar a lista', texto: 'Digite aqui para reduzir a lista. Passe o mouse ou o foco no "i" ao lado para ver o que a busca considera. Toda seção com lista tem um campo assim.'},
     {secao: 'tabelas', alvo: '#er', titulo: 'Diagrama de ligações', texto: 'Mostra a tabela escolhida no centro e as tabelas ligadas a ela. Clique em uma caixa para trocar a tabela. Passe o mouse sobre um fio para ver por qual campo elas se ligam.'},
-    {secao: 'tabelas', alvo: 'nav button[data-s="telas"]', clique: true, titulo: 'Próxima seção: Telas e serviços', texto: 'Clique em Telas e serviços para abrir a próxima seção.'},
+    {secao: 'tabelas', alvo: 'nav button[data-s="campos"]', clique: true, titulo: 'Próxima seção: Campos adicionais', texto: 'Clique em Campos adicionais para abrir a próxima seção.'},
+    {secao: 'campos', alvo: '#s-campos .grade', titulo: 'Campos adicionais', texto: 'Os campos que o projeto acrescenta a tabelas nativas do Sankhya, agrupados pela entidade. Os marcados como "provável" foram achados só no código, sem entidade. Clique em um campo para ver o detalhe e quem o acessa.'},
+    {secao: 'campos', alvo: 'nav button[data-s="telas"]', clique: true, titulo: 'Próxima seção: Telas e serviços', texto: 'Clique em Telas e serviços para abrir a próxima seção.'},
     {secao: 'telas', alvo: '#s-telas .grade', titulo: 'Telas e serviços', texto: 'As telas e os cadastros do menu do sistema e os serviços que elas chamam. Clique em um item para ver o que ele usa e quem o usa.'},
     {secao: 'telas', alvo: 'nav button[data-s="objetos"]', clique: true, titulo: 'Próxima seção: Objetos', texto: 'Clique em Objetos para abrir a próxima seção.'},
     {secao: 'objetos', alvo: '#s-objetos .grade', titulo: 'Objetos', texto: 'Os componentes de código e os objetos de banco da rotina, separados em grupos. Clique em um item para ver os detalhes. O campo de filtro acima reduz a lista e esconde os grupos sem resultado.'},
-    {secao: 'objetos', alvo: 'nav button[data-s="regras"]', clique: true, titulo: 'Próxima seção: Regras', texto: 'Clique em Regras para abrir a última seção.'},
+    {secao: 'objetos', alvo: 'nav button[data-s="dashboards"]', clique: true, titulo: 'Próxima seção: Dashboards', texto: 'Clique em Dashboards para abrir a próxima seção.'},
+    {secao: 'dashboards', alvo: '#s-dashboards .grade', titulo: 'Dashboards', texto: 'Cada cartão é um dashboard, com o formato do arquivo e quantas tabelas a consulta cita. Um aviso indica que o pacote .zip e o arquivo avulso divergem. Clique para ver os arquivos e as tabelas.'},
+    {secao: 'dashboards', alvo: 'nav button[data-s="relatorios"]', clique: true, titulo: 'Próxima seção: Relatórios', texto: 'Clique em Relatórios para abrir a próxima seção.'},
+    {secao: 'relatorios', alvo: '#s-relatorios .grade', titulo: 'Relatórios', texto: 'Cada cartão é um relatório .jrxml, com a pasta dele e quantas tabelas a consulta cita. Clique para ver o arquivo e as tabelas.'},
+    {secao: 'relatorios', alvo: 'nav button[data-s="regras"]', clique: true, titulo: 'Próxima seção: Regras', texto: 'Clique em Regras para abrir a última seção.'},
     {secao: 'regras', alvo: '#listaRegras', titulo: 'Regras', texto: 'As mensagens de bloqueio e validação do código, agrupadas por classe. Use o campo de filtro para achar uma mensagem pelo texto ou pelo nome da classe.'},
     {secao: 'regras', alvo: '#tema', titulo: 'Tema claro ou escuro', texto: 'Troque o tema aqui. O documento lembra a sua escolha neste navegador.'},
     {secao: 'regras', titulo: 'Pronto', texto: 'Para rever, clique em Tour a qualquer momento: ele começa pela seção em que você estiver.'},
@@ -620,6 +664,7 @@ table.t tr:nth-child(even) td{background:var(--cinza-claro)}
       if (i < 0) return mostrar(0, 1);
       indice = i;
       const etapa = ETAPAS_DO_TOUR[i];
+      if (!SECOES.some(([s]) => s === etapa.secao)) return mostrar(i + sentido, sentido);     // seção sem itens neste documento
       if (etapa.secao !== secaoAtiva()) navegar(etapa.secao);
       if (etapa.preparar) PREPARAR_DO_TOUR[etapa.preparar]();
       setTimeout(() => {
@@ -676,10 +721,10 @@ table.t tr:nth-child(even) td{background:var(--cinza-claro)}
     $('#menu').querySelectorAll('button').forEach(b => b.addEventListener('click', () => navegar(b.dataset.s)));
     const est = D.mapa.estatisticas, m = D.mapa.meta;
     $('#tipoDoProjeto').textContent = 'Arquitetura ' + DO_PROJETO;
-    $('#rodapeLateral').innerHTML = `<b>${esc(m.projeto)}</b><br>${[est.tabelas ? plural(est.tabelas, 'tabela', 'tabelas') : '', est.telas ? plural(est.telas, 'tela', 'telas') : '', est.cadastros ? plural(est.cadastros, 'cadastro', 'cadastros') : '', plural(est.classes, 'classe', 'classes'), est.objetosDeBanco ? plural(est.objetosDeBanco, 'objeto de banco', 'objetos de banco') : ''].filter(Boolean).join(' · ')}<br>${m.escopo ? `Rotina: ${m.escopo.classes} de ${plural(m.escopo.totalClasses, 'classe', 'classes')} ${DO_PROJETO}<br>` : ''}Gerado em ${esc(m.geradoEm)}`;
+    $('#rodapeLateral').innerHTML = `<b>${esc(m.projeto)}</b><br>${[est.tabelas ? plural(est.tabelas, 'tabela', 'tabelas') : '', est.telas ? plural(est.telas, 'tela', 'telas') : '', est.cadastros ? plural(est.cadastros, 'cadastro', 'cadastros') : '', plural(est.classes, 'classe', 'classes'), est.objetosDeBanco ? plural(est.objetosDeBanco, 'objeto de banco', 'objetos de banco') : '', est.camposAdicionais ? plural(est.camposAdicionais, 'campo adicional', 'campos adicionais') : '', est.dashboards ? plural(est.dashboards, 'dashboard', 'dashboards') : '', est.relatorios ? plural(est.relatorios, 'relatório', 'relatórios') : ''].filter(Boolean).join(' · ')}<br>${m.escopo ? `Rotina: ${m.escopo.classes} de ${plural(m.escopo.totalClasses, 'classe', 'classes')} ${DO_PROJETO}<br>` : ''}Gerado em ${esc(m.geradoEm)}`;
     $('#rodapePrincipal').innerHTML = `Fato extraído do código (extrator v${m.extrator}, ${esc(m.geradoEm)}). A descrição dos passos é do processo revisado${P.revisadoPor ? ' por ' + esc(P.revisadoPor) : ''}.`;
     $('#entidades').innerHTML = D.entidades.map(e => `<option value="${esc(e.nome)}" label="${esc(e.tipo)}">`).join('');
-    desenharProcesso(); desenharTabelas(); desenharTelas(); desenharObjetos(); desenharRegras();
+    desenharProcesso(); desenharTabelas(); desenharCampos(); desenharTelas(); desenharObjetos(); desenharDashboards(); desenharRelatorios(); desenharRegras();
     navegar('processo');
     iniciarTour();
     $('#busca').addEventListener('input', e => {

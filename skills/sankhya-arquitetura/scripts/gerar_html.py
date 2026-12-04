@@ -29,7 +29,9 @@ RAIAS_PADRAO = [{"id": "usuario", "label": "Usuário"}, {"id": "sistema", "label
                 {"id": "dados", "label": "Resultado"}]
 CAMADA_DA_RAIA = {"usuario": "front", "sistema": "backend", "dados": "banco"}
 CAMADA_DO_TIPO = {"tela": "front", "cadastro": "front", "servico": "backend", "classe": "backend",
-                  "tabela": "banco", "objeto": "banco"}
+                  "tabela": "banco", "objeto": "banco", "dashboard": "front", "relatorio": "front", "campo": "banco"}
+ROTULO_DA_BUSCA = {"tela": "tela", "cadastro": "cadastro", "servico": "serviço", "classe": "classe", "tabela": "tabela",
+                   "objeto": "objeto de banco", "dashboard": "dashboard", "relatorio": "relatório", "campo": "campo adicional"}
 RE_LIMITE_NO_TEXTO = re.compile(r"\{\{(\w+)\.(\w+)(?:\|(mb))?\}\}")
 BYTES_POR_MB = 1024 * 1024
 LIMITE_DEPENDENCIAS = 12
@@ -247,6 +249,11 @@ def derivar_escopo(indice, nos, incluir, erros):
                 ids.add(origem)                                   # índice, view ou carga de dbscripts sobre tabela própria
             elif ar["tipo"] == "relaciona" and origem in proprias and indice.nos[ar["para"]].get("tipo") in ("externa", "nativa"):
                 ids.add(ar["para"])
+            elif ar["tipo"] == "toca" and ar["para"] in proprias and origem.startswith(("dashboard:", "relatorio:")):
+                ids.add(origem)                                   # dashboard ou relatório que lê tabela própria da rotina
+    for id_, no in indice.nos.items():
+        if id_.startswith("campo:") and no.get("entidade") and "tabela:" + no["entidade"] in ids:
+            ids.add(id_)                                          # campo adicional de tabela nativa que a rotina usa
     return ids
 
 
@@ -274,7 +281,10 @@ def filtrar_e_marcar(mapa, ids, grupo):
                     "cadastros": sum(1 for n in nos if n["id"].startswith("cadastro:")),
                     "servicos": sum(1 for n in nos if n["id"].startswith("servico:")),
                     "classes": sum(1 for n in nos if n["id"].startswith("classe:")), "arestas": len(arestas),
-                    "objetosDeBanco": sum(1 for n in nos if n["id"].startswith("objeto:"))}
+                    "objetosDeBanco": sum(1 for n in nos if n["id"].startswith("objeto:")),
+                    "dashboards": sum(1 for n in nos if n["id"].startswith("dashboard:")),
+                    "relatorios": sum(1 for n in nos if n["id"].startswith("relatorio:")),
+                    "camposAdicionais": sum(1 for n in nos if n["id"].startswith("campo:"))}
     meta = dict(mapa["meta"], escopo={"classes": estatisticas["classes"], "totalClasses": mapa["estatisticas"]["classes"]})
     return dict(mapa, nos=nos, arestas=arestas, estatisticas=estatisticas, meta=meta)
 
@@ -333,10 +343,10 @@ def entidades_para_busca(mapa):
     saida = []
     for n in mapa["nos"]:
         tipo = n["id"].split(":")[0]
-        if tipo in ("tela", "cadastro", "servico", "classe", "tabela", "objeto"):
-            saida.append({"id": n["id"], "nome": n.get("nome") or n.get("descricao") or n["id"].split(":", 1)[1],
-                          "tipo": {"tela": "tela", "cadastro": "cadastro", "servico": "serviço", "classe": "classe",
-                                   "tabela": "tabela", "objeto": "objeto de banco"}[tipo]})
+        if tipo in ROTULO_DA_BUSCA:
+            nome = n.get("nome") or n.get("descricao") or n["id"].split(":", 1)[1]
+            saida.append({"id": n["id"], "nome": "%s.%s" % (n["entidade"], nome) if tipo == "campo" and n.get("entidade") else nome,
+                          "tipo": ROTULO_DA_BUSCA[tipo]})
     return saida
 
 

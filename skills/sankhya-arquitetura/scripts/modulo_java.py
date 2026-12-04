@@ -16,6 +16,7 @@ import fluxo
 from leitura import analisar_sql, arquivos, criacoes_de_objeto, ler, relativo
 
 LIMITE_DO_XML_EM_BYTES = 30 * 1024 * 1024
+PREFIXO_DE_TABELA_ADICIONAL = "AD_"
 PASTAS_DE_CAMADA = {"actionbutton", "component", "controller", "enums", "exception", "event", "dto", "job", "regra",
                     "repository", "service", "helper", "utils"}
 INTERFACES_DO_MODULO = {
@@ -123,11 +124,13 @@ def extrair_metadados(raiz):
             descricao_da_instancia = _texto(inst, "instanceDescription")
             existente = tabelas.get(tabela)
             if existente is None:
+                nativa = not tabela.upper().startswith(PREFIXO_DE_TABELA_ADICIONAL)   # Módulo Java: tabela adicional leva AD_
                 tabelas[tabela] = {
-                    "id": "tabela:" + tabela, "nome": tabela, "tipo": "tabela", "camada": "banco", "arquivo": origem,
+                    "id": "tabela:" + tabela, "nome": tabela, "tipo": "nativa" if nativa else "tabela", "camada": "banco",
+                    "arquivo": origem,
                     "descricao": (_texto(info, "tableDescription") if info is not None else "") or descricao_da_instancia,
                     "chave": [k.tag for k in info.findall("./primaryKey/*")] if info is not None else [],
-                    "instancias": [{"nome": nome, "descricao": descricao_da_instancia, "nativa": False,
+                    "instancias": [{"nome": nome, "descricao": descricao_da_instancia, "nativa": nativa,
                                     "relacoes": _relacoes(inst, aliases)}],
                     "campos": _campos(inst)}
             else:                                      # isUpdate="true" acrescenta campos e relações à instância existente

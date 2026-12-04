@@ -53,12 +53,26 @@ Rastreio por método, constantes e limites, mensagens de bloqueio, `.sql` de `Ja
 `escopo.incluir`, rascunho (`rascunho.py cadastro:<INSTANCIA>` monta um passo por botão), avisos, `--tolerante`,
 `afetadas.py`, tour e o visualizador. Âncora de botão: `botao:NomeDaClasse`.
 
+## Campos adicionais, dashboards e relatórios
+
+- **Tabela × campo adicional.** No Módulo Java a tabela adicional leva `AD_` no nome (`AD_MODULO`, campos sem prefixo) e o campo adicional
+  de tabela nativa leva `AD_` no nome do campo (`TGFPAR.AD_SITUACAO`, tabela sem prefixo). Instância com `isUpdate="true"` sobre
+  tabela sem `AD_` é entidade **nativa** (tipo `nativa` no mapa) e cada campo `AD_` dela vira o nó `campo:ENTIDADE.CAMPO`.
+- **`AD_X` citado no código** é tabela só se o projeto a define (metadados ou `CREATE TABLE`). Senão vira `campo:AD_X`, marcado
+  "provável", sem entidade.
+- **Dashboards** (`Dashboards/html5/<dash>/`): `model_XML_Oracle.xml` liga ao `.jsp`; o nome vem do `<title>` do `.jsp` (senão, o
+  nome do arquivo). O `.zip` é o pacote que sobe ao Sankhya: igual ao `.jsp` avulso conta um dashboard só; só o zip lê o `.jsp`
+  de dentro, em memória; zip diferente do avulso gera aviso no painel. Pastas `*_old` e `.claude` são ignoradas.
+- **Relatórios** (`Relatorios/**/*.jrxml`): nome do `<jasperReport>`, pasta e as tabelas do `<queryString>`.
+- As tabelas de dashboard e relatório vêm de `FROM` e `JOIN` na consulta e só contam se forem tabela do projeto ou nativa.
+
 ## O que a skill não lê (limites conhecidos)
 
 - **Parâmetro do sistema** lido por `MGECoreParameter.getParameter(...)` não vira tabela, mesmo com nome `AD_...`.
+- **Campo adicional criado só por script SQL** (`ALTER TABLE ... ADD AD_X`) não é lido: o campo só aparece se estiver no `metadata.xml` ou citado no código.
 - **Agendamento do job** não está no código: o mapa mostra só a classe.
 - **Controller** com `ServiceProvider` registrado à mão: não reconhecido (sem exemplo).
 - **Evento sem registro no `metadata.xml`**: a entidade vem só do bloco "Configuração no Sankhya" do Javadoc.
-- `Dashboards/`, `Javascript/`, `Relatorios/` e telas HTML5 de dashboard: ignorados.
+- `Javascript/` e o conteúdo (JavaScript) dos dashboards: ignorados. Dashboards e relatórios entram só como inventário (ver abaixo).
 - O texto do botão cadastrado e o nome do evento vêm como estão no Sankhya (o evento costuma estar em maiúsculas).
 - Mais de um Módulo Java no mesmo repositório: o extrator lê tudo como um projeto só.

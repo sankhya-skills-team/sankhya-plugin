@@ -29,6 +29,7 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import fluxo
+import inventario
 import modulo_java
 from leitura import (PASTAS_IGNORADAS, analisar_sql, arquivos, criacoes_de_objeto, decodificar, eh_tabela_nativa_em_sql,
                      ler, relativo)
@@ -500,6 +501,12 @@ def montar(raiz, tipo=None):
         for inst in t["instancias"]:
             instancia_para_tabela[inst["nome"]] = t["id"]
 
+    campos_adicionais = inventario.campos_adicionais(tabelas, "metadados" if tipo == "modulo-java" else "dicionario")
+    campos_por_nome = {}                   # nome do campo -> ids (o mesmo AD_X pode estar em mais de uma entidade)
+    for campo in campos_adicionais:
+        grafo.no(campo)
+        campos_por_nome.setdefault(campo["nome"], []).append(campo["id"])
+
     def tabela_de(nome):
         """Id da tabela para uma instância ou tabela, criando um nó 'externa' se não é conhecida."""
         if nome in instancia_para_tabela:
@@ -555,6 +562,18 @@ def montar(raiz, tipo=None):
             if criado["tipo"] not in TIPOS_DE_OBJETO_SEM_CHAMADA:
                 chamaveis[criado["nome"]] = sql["id"]
     objetos_de_banco = objetos_de_banco + sql_de_recursos + scripts_de_banco
+    tabelas_criadas_por_script = {o["nome"] for o in objetos_de_banco if o["tipoObjeto"] == "TABLE"} | {
+        c["nome"] for o in objetos_de_banco for c in o.get("cria", []) if c["tipo"] == "TABLE"}
+
+    # dashboards e relatórios: inventário (nome, arquivo, formato); as tabelas vêm das consultas, como nos .sql
+    inventariados = inventario.extrair_dashboards(raiz) + inventario.extrair_relatorios(raiz, tipo)
+    for item in inventariados:
+        citadas = inventario.tabelas_citadas(item.pop("_texto"))
+        item["tabelas"] = sorted({instancia_para_tabela[p] if p in instancia_para_tabela else tabela_de(p)
+                                  for p in citadas if p in instancia_para_tabela or eh_tabela_nativa_em_sql(p)})
+        grafo.no(item)
+        for tabela in item["tabelas"]:
+            grafo.aresta(item["id"], tabela, "toca")
 
     def sql_citados(literais):
         """Ids dos .sql de resources cujo caminho (ou nome do arquivo) aparece em algum texto literal."""
@@ -621,12 +640,24 @@ def montar(raiz, tipo=None):
             literais.discard(parametro)
         return literais
 
+    def campo_de(nome):
+        """Id do campo adicional citado no código: o da entidade que o define, ou um nó sem entidade (provável)."""
+        ids = campos_por_nome.get(nome, [])
+        if len(ids) == 1:
+            return ids[0]
+        id_ = "campo:" + nome
+        grafo.no({"id": id_, "nome": nome, "entidade": "", "descricao": "", "tipoDado": "", "tamanho": "",
+                  "obrigatorio": False, "camada": "banco", "tipo": "campo", "origem": "codigo", "arquivo": ""})
+        return id_
+
     def acessos_de(literais):
         """(id da tabela, literal, certeza) para cada literal que é instância/tabela do dicionário ou tabela nativa."""
         acessos = []
         for lit in sorted(literais):
             if lit in instancia_para_tabela:
                 acessos.append((instancia_para_tabela[lit], lit, None))
+            elif lit.startswith("AD_") and lit not in tabelas_criadas_por_script and RE_TABELA_NATIVA.match(lit):
+                acessos.append((campo_de(lit), lit, "provavel"))          # AD_ que o projeto não define como tabela é campo
             elif RE_TABELA_NATIVA.match(lit):
                 acessos.append((tabela_de(lit), lit, "provavel"))
         return acessos
@@ -722,6 +753,9 @@ def montar(raiz, tipo=None):
             "cadastros": sum(1 for n in grafo.nos.values() if n["id"].startswith("cadastro:")),
             "servicos": len(servicos), "classes": len(objetos), "arestas": len(grafo.arestas),
             "objetosDeBanco": len(objetos_de_banco),
+            "dashboards": sum(1 for n in grafo.nos.values() if n["id"].startswith("dashboard:")),
+            "relatorios": sum(1 for n in grafo.nos.values() if n["id"].startswith("relatorio:")),
+            "camposAdicionais": sum(1 for n in grafo.nos.values() if n["id"].startswith("campo:")),
         },
     }
 

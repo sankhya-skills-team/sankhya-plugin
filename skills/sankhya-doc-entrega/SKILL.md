@@ -9,7 +9,7 @@ description: >
   HTML interativo (colapsáveis, homologação com evidências, checklist de deploy) ou
   DOCX Word (editável, com tabela de identificação e bloco de assinaturas). Também monta
   o documento por fase, como rascunho sem versão, quando a skill de condução do
-  desenvolvimento pede ou o usuário diz "atualizar o rascunho do documento de entrega".
+  desenvolvimento pede ou o usuário diz "atualizar o rascunho do documento de entrega". Ao final, registra o documento no README do projeto.
 ---
 
 # Gerador de Documento de Entrega de Desenvolvimento
@@ -704,6 +704,24 @@ sozinho.
 > 5. **Substitua** o arquivo original pelo exportado para tornar as evidências permanentes.
 > 6. Para corrigir: abra o exportado, remova/substitua a imagem ou legenda e exporte de novo.
 > 7. Quando o documento estiver pronto pra assinatura, clique em **🖨️ Gerar PDF** — abre o diálogo de impressão do navegador; escolha "Salvar como PDF" como destino.
+
+---
+
+## Etapa 9 — Registro no README do projeto
+
+Com o documento gerado, registrar no índice de documentação do README, **com OK do usuário** (mostrar o que
+será gravado). O script é o da skill `sankhya-arquitetura` e fica na pasta irmã desta:
+
+```bash
+python {SKILL_DIR}/../sankhya-arquitetura/scripts/readme_indice.py atualizar <raiz-do-projeto>
+```
+
+- O bloco `sankhya-readme` lista a Entrega (e a Arquitetura, ou a pendência de rodar a skill dela) e grava o hash
+  que o hook `gate-readme` e a skill `sankhya-commit` conferem. Rodar de novo atualiza, não duplica.
+- README inexistente: propor o esqueleto mínimo (`--criar`, campos "pendente") e só criar com OK. Não criar README
+  detalhado: o documento de entrega já tem esse conteúdo.
+- **Modo por fase:** registrar só na finalização (o rascunho muda a cada fase). Sem `python`, avisar e seguir.
+- O README alterado entra na lista do commit.
 
 ---
 

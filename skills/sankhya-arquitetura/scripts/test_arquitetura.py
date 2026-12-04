@@ -22,6 +22,7 @@ import gerar_html
 import rascunho
 import afetadas
 import registrar_readme
+import readme_indice
 import smoke_navegador
 import zipfile
 from datetime import date
@@ -239,6 +240,35 @@ def gravar(raiz, caminho, texto, codificacao="iso-8859-1"):
         f.write(texto.encode(codificacao))
 
 
+DICIONARIO_NATIVA = """<?xml version="1.0" encoding="iso-8859-1" ?>
+<metadados>
+    <nativeTable name="TGFCAB">
+        <fields>
+            <field name="NUNOTA" dataType="INTEIRO"><description>Nota</description></field>
+            <field name="MC_PEDIDOORIGEM" dataType="INTEIRO"><description>Pedido de origem</description></field>
+        </fields>
+    </nativeTable>
+</metadados>
+"""
+DASHBOARD_PEDIDO = """<dashboard titulo="Painel de Pedidos" descricao="" grupo="Pedidos">
+    <layout><container orientacao="V" tamanhoRelativo="100"><gadget id="1" /></container></layout>
+    <gadgetSS nugdg="1" titulo="Painel de Pedidos">
+        <gadget><level id="01P" description="Principal"><container orientacao="V" tamanhoRelativo="100">
+            <html5component id="h" entryPoint="painel-pedido.jsp"/>
+            <chart id="c" type="column"><title><![CDATA[Pedidos]]></title>
+                <expression type="sql" data-source="MGEDS"><![CDATA[SELECT COUNT(*) QTD FROM MC_PEDIDO P JOIN TGFPRO R ON 1 = 1]]></expression>
+            </chart>
+        </container></level></gadget>
+    </gadgetSS>
+</dashboard>
+"""
+RELATORIO_PEDIDO = """<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" name="relatorio_pedido" pageWidth="842">
+    <queryString><![CDATA[SELECT P.NUPEDIDO FROM MC_PEDIDO P, TGFPAR X]]></queryString>
+</jasperReport>
+"""
+
+
 def montar_projeto(raiz):
     gravar(raiz, "datadictionary/MC_PEDIDO.xml", DICIONARIO_PEDIDO)
     gravar(raiz, "datadictionary/MC_ITEMPEDIDO.xml", DICIONARIO_ITEM)
@@ -249,6 +279,11 @@ def montar_projeto(raiz):
     gravar(raiz, "model/src/main/resources/sql/baixa_estoque.sql", SQL_BAIXA, "utf-8")
     gravar(raiz, "docs/ignorado.sql", "SELECT 1 FROM MC_PEDIDO", "utf-8")
     gravar(raiz, "dbscripts/V1.xml", DBSCRIPT_V1)
+    gravar(raiz, "datadictionary/MC_NATIVA.xml", DICIONARIO_NATIVA)
+    gravar(raiz, "dashboards/painel-pedido.xml", DASHBOARD_PEDIDO)
+    gravar(raiz, "dashboards/html/painel-pedido.jsp", "<html><title>Painel citado</title></html>", "utf-8")
+    gravar(raiz, "reports/pedido/pedido.jrxml", RELATORIO_PEDIDO, "utf-8")
+    gravar(raiz, ".claude/worktrees/x/dashboards/copia.xml", DASHBOARD_PEDIDO)          # cópia de agente: ignorada
     gravar(raiz, "datadictionary/menu.xml", MENU)
     gravar(raiz, "vc/src/main/webapp/html5/TelaPedido/TelaPedido.js", TELA_JS, "utf-8")
     base = "model/src/main/java/br/com/exemplo/addon/pedido/"
@@ -576,6 +611,8 @@ import br.com.exemplo.dstech.demanda.enums.AdicionalEntityNames;
 
 public class ModuloRepository {
     private static final String PARAM_LIBERA = "AD_LIBERA";
+    private static final String CAMPO_DEFINIDO = "AD_SITUACAO";
+    private static final String CAMPO_SO_NO_CODIGO = "AD_OBSERVACAO";
 
     public static void buscar() throws Exception {
         dao(AdicionalEntityNames.MODULO).find();
@@ -584,6 +621,7 @@ public class ModuloRepository {
         executar("STP_GERA_ITENS");
         consultar("VW_ITENS");
         Object liberado = MGECoreParameter.getParameter(PARAM_LIBERA);
+        dao(AdicionalEntityNames.MODULO).set(CAMPO_DEFINIDO, CAMPO_SO_NO_CODIGO);
     }
 }
 """,
@@ -609,6 +647,27 @@ PROCESSO_MODULO = {
 }
 
 
+METADATA_CAMPO_NATIVO = """<?xml version="1.0" encoding="UTF-8"?>
+<metadata><instances>
+  <instance name="Parceiro" isUpdate="true">
+    <instanceDescription><![CDATA[Parceiros]]></instanceDescription>
+    <tableInfo name="TGFPAR"><primaryKey><CODPARC /></primaryKey></tableInfo>
+    <fields>
+      <field name="AD_SITUACAO" dataType="S" allowNull="S"><description><![CDATA[Situação interna]]></description></field>
+    </fields>
+  </instance>
+</instances></metadata>
+"""
+
+
+def escrever_zip(raiz, caminho, conteudos):
+    destino = os.path.join(raiz, *caminho.split("/"))
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    with zipfile.ZipFile(destino, "w") as z:
+        for nome, texto in conteudos.items():
+            z.writestr(nome, texto.encode("utf-8"))
+
+
 def montar_modulo_java(raiz):
     for caminho, texto in FONTES_MODULO.items():
         gravar(raiz, PACOTE_MODULO + caminho, texto)
@@ -619,6 +678,18 @@ def montar_modulo_java(raiz):
            "CREATE OR REPLACE TRIGGER TRG_MODULO BEFORE UPDATE ON AD_MODULO BEGIN NULL; END;", "utf-8")
     gravar(raiz, PACOTE_MODULO + "resources/sql/cria.sql",
            "-- View dos itens.\nCREATE OR REPLACE VIEW VW_ITENS AS SELECT M.ID FROM AD_MODULO M", "utf-8")     # resources dentro do pacote
+    gravar(raiz, "Telas Adicionais/situacao/Metadados_TGFPAR_campos.zip", "", "utf-8")
+    with zipfile.ZipFile(os.path.join(raiz, "Telas Adicionais", "situacao", "Metadados_TGFPAR_campos.zip"), "w") as z:
+        z.writestr("metadata.xml", METADATA_CAMPO_NATIVO.encode("utf-8"))
+    html5 = "Dashboards/html5/"
+    gravar(raiz, html5 + "dash-x/model_XML_Oracle.xml", '<gadget><level id="l"><html5component id="h" entryPoint="painel.jsp"/></level></gadget>', "utf-8")
+    gravar(raiz, html5 + "dash-x/painel.jsp", "<html><title>Painel do Módulo</title>SELECT 1 FROM AD_MODULO M JOIN TGFPRO I ON 1 = 1</html>", "utf-8")
+    escrever_zip(raiz, html5 + "dash-x/painel.zip", {"painel.jsp": "<html><title>Painel do Módulo</title>SELECT 1 FROM AD_MODULO M JOIN TGFPRO I ON 1 = 1</html>"})
+    gravar(raiz, html5 + "diverge/outro.jsp", "<html><title>Outro</title>versao nova</html>", "utf-8")
+    escrever_zip(raiz, html5 + "diverge/outro.zip", {"outro.jsp": "<html><title>Outro</title>versao velha</html>"})
+    escrever_zip(raiz, html5 + "so-zip/pacote.zip", {"pacote.jsp": "<html><title>Só no zip</title>FROM TGFITE</html>"})
+    gravar(raiz, html5 + "antigo_old/index.html", "<html><title>Legado</title></html>", "utf-8")
+    gravar(raiz, "Relatorios/vendas/venda.jrxml", RELATORIO_PEDIDO.replace("MC_PEDIDO", "AD_MODULO"), "utf-8")
     destino = os.path.join(raiz, "Telas Adicionais", "Metadados_AD_MODULO.zip")
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     with zipfile.ZipFile(destino, "w") as z:
@@ -675,10 +746,31 @@ def testar_modulo_java(tmp):
     assert cria["cria"] == [{"tipo": "VIEW", "nome": "VW_ITENS"}] and cria["tabelas"] == ["tabela:AD_MODULO"], cria
     assert aresta(mapa, repositorio, "objeto:sql/cria.sql", "executa"), "view criada por .sql de resources, chamada pelo nome"
 
+    # campo adicional: AD_ no campo de tabela nativa (metadata.xml) ou só citado no código; AD_ de tabela do projeto não é campo
+    assert nos["tabela:TGFPAR"]["tipo"] == "nativa" and nos["tabela:AD_MODULO"]["tipo"] == "tabela"
+    definido, so_codigo = nos["campo:TGFPAR.AD_SITUACAO"], nos["campo:AD_OBSERVACAO"]
+    assert (definido["entidade"], definido["origem"], definido["descricao"]) == ("TGFPAR", "metadados", "Situação interna"), definido
+    assert (so_codigo["entidade"], so_codigo["origem"]) == ("", "codigo") and "campo:AD_MODULO" not in nos
+    assert aresta(mapa, repositorio, "campo:TGFPAR.AD_SITUACAO", "acessa", "AD_SITUACAO"), "o código liga o literal ao campo definido"
+    assert aresta(mapa, repositorio, "campo:AD_OBSERVACAO", "acessa", "AD_OBSERVACAO") and "tabela:AD_OBSERVACAO" not in nos
+    # dashboards e relatórios: zip igual ao avulso conta um, zip divergente avisa, só zip lê de dentro, `_old` é ignorado
+    dashboards = {n["nome"]: n for n in mapa["nos"] if n["id"].startswith("dashboard:")}
+    assert sorted(dashboards) == ["Outro", "Painel do Módulo", "Só no zip"], sorted(dashboards)
+    painel = dashboards["Painel do Módulo"]
+    assert painel["formato"] == "jsp" and painel["pacote"].endswith("painel.zip") and not painel["avisos"], painel
+    assert painel["tabelas"] == ["tabela:AD_MODULO", "tabela:TGFPRO"] and aresta(mapa, painel["id"], "tabela:AD_MODULO", "toca")
+    assert "divergem" in dashboards["Outro"]["avisos"][0] and "versao nova" not in str(dashboards["Outro"])
+    assert dashboards["Só no zip"]["arquivos"][0].endswith("pacote.zip!pacote.jsp") and dashboards["Só no zip"]["tabelas"] == ["tabela:TGFITE"]
+    relatorio = nos["relatorio:relatorio_pedido"]
+    assert relatorio["formato"] == "jrxml" and relatorio["tabelas"] == ["tabela:AD_MODULO", "tabela:TGFPAR"], relatorio
+    assert mapa["estatisticas"]["dashboards"] == 3 and mapa["estatisticas"]["relatorios"] == 1
+
     # processo, escopo, rastreio e aviso de defasagem sobre o mapa do Módulo Java
     resolvido = gerar_html.resolver_processo(mapa, PROCESSO_MODULO)
     assert resolvido["grupo"] == "demanda"
     escopo = set(resolvido["escopo"])
+    assert {"campo:TGFPAR.AD_SITUACAO", "campo:AD_OBSERVACAO", painel["id"], relatorio["id"]} <= escopo, "campo usado e consulta sobre tabela própria entram no escopo"
+    assert dashboards["Outro"]["id"] not in escopo, "dashboard que não toca tabela da rotina fica de fora"
     assert {"cadastro:AD_MODULO", "objeto:STP_GERA_ITENS", "objeto:sql/itens.sql", "tabela:AD_MODULO", "tabela:TGFDTP", acao["id"], evento["id"], "objeto:TRG_MODULO"} <= escopo, escopo
     arquivos = [PACOTE_MODULO + "actionbutton/GerarAction.java", PACOTE_MODULO + "enums/AdicionalEntityNames.java", "README.md"]
     assert afetadas.afetadas(mapa, PROCESSO_MODULO, arquivos)["arquivos"][0] == arquivos[0]
@@ -699,14 +791,22 @@ def testar_modulo_java(tmp):
     return saida
 
 
-def testar_no_navegador(*arquivos_html):
-    """Percorre a interface de cada HTML em um navegador sem janela (pula se não houver Chrome ou Edge)."""
+SECOES_BASE = {"Processo", "Tabelas", "Telas e serviços", "Objetos", "Regras"}
+
+
+def testar_no_navegador(html_addon, html_modulo):
+    """Percorre a interface de cada HTML em um navegador sem janela (pula se não houver Chrome ou Edge): as seções
+    opcionais só existem com itens, e o tour passa por cada seção que existe."""
     if smoke_navegador.achar_navegador() is None:
         print("aviso: sem navegador instalado, percurso da interface não executado")
         return
-    for html in arquivos_html:
+    esperadas = {html_addon: SECOES_BASE | {"Dashboards", "Relatórios"},
+                 html_modulo: SECOES_BASE | {"Campos adicionais", "Dashboards", "Relatórios"}}
+    for html, secoes in esperadas.items():
         r = smoke_navegador.executar(html)
-        assert not r["erros"] and r["painelAbriu"] and r["etapasDoTour"] >= 10 and len(r["secoes"]) == 5, (html, r)
+        assert not r["erros"] and r["painelAbriu"] and r["etapasDoTour"] >= 10 and set(r["secoes"]) == secoes, (html, r)
+        for secao in secoes - SECOES_BASE:
+            assert any(secao in titulo for titulo in r["titulosDoTour"]), (secao, r["titulosDoTour"])
 
 
 def testar_deteccao_do_tipo(tmp):
@@ -744,6 +844,61 @@ def testar_readme():
     assert "arquitetura-estoque.html" in novo
 
 
+def testar_indice_do_readme(tmp):
+    """Índice do README: sem documento não cobra; com documento exige registro e hash; regerar invalida; refazer não duplica."""
+    raiz = os.path.join(tmp, "indice")
+    os.makedirs(os.path.join(raiz, "docs", "arquitetura"))
+    escrever = lambda rel, texto: open(os.path.join(raiz, *rel.split("/")), "w", encoding="utf-8").write(texto)
+    assert readme_indice.motivos_de_defasagem(raiz) == [], "sem documento não há o que indexar"
+
+    escrever("docs/arquitetura/arquitetura-pedido.html", "<html>v1</html>")
+    assert "README.md não existe" in readme_indice.motivos_de_defasagem(raiz)[0]
+    assert readme_indice.atualizar(raiz) is None, "sem --criar não cria README"
+    caminho = readme_indice.atualizar(raiz, criar=True)
+    texto = open(caminho, encoding="utf-8").read()
+    assert "pendente: rodar a skill `sankhya-doc-entrega`" in texto and "`docs/arquitetura/arquitetura-pedido.html`" in texto
+    assert readme_indice.motivos_de_defasagem(raiz) == [], "recém-atualizado está em dia"
+
+    escrever("docs/arquitetura/arquitetura-pedido.html", "<html>v2</html>")
+    assert "regerado" in readme_indice.motivos_de_defasagem(raiz)[0], "documento regerado invalida o hash"
+    readme_indice.atualizar(raiz)
+    assert readme_indice.motivos_de_defasagem(raiz) == []
+
+    os.makedirs(os.path.join(raiz, "Documentacao"))
+    escrever("Documentacao/Entrega - Pedido.html", "<html>entrega</html>")
+    os.makedirs(os.path.join(raiz, ".claude", "worktrees", "x", "docs", "arquitetura"))
+    escrever(".claude/worktrees/x/docs/arquitetura/arquitetura-copia.html", "<html>cópia</html>")
+    assert any("Entrega" in m for m in readme_indice.motivos_de_defasagem(raiz)), "documento novo exige registro"
+    readme_indice.atualizar(raiz)
+    final = open(caminho, encoding="utf-8").read()
+    assert final.count(readme_indice.INICIO) == 1 and "`Documentacao/Entrega - Pedido.html`" in final
+    assert "arquitetura-copia" not in final, "cópia em .claude/ não entra"
+    assert readme_indice.motivos_de_defasagem(raiz) == []
+
+    # com o bloco de arquitetura do registrar_readme, o índice aponta para a seção em vez de repetir a linha
+    registrado = registrar_readme.registrar(final, {"titulo": "Pedido"}, "docs/arquitetura/arquitetura-pedido.html", date(2026, 12, 4))
+    assert "ver a seção" in readme_indice.aplicar_bloco(registrado, readme_indice.descobrir(raiz))
+    r = subprocess.run([sys.executable, os.path.join(AQUI, "readme_indice.py"), "verificar", raiz], capture_output=True)
+    assert r.returncode == 0, r.stdout
+    escrever("Documentacao/Entrega - Pedido.html", "<html>entrega v2</html>")
+    r = subprocess.run([sys.executable, os.path.join(AQUI, "readme_indice.py"), "verificar", raiz], capture_output=True)
+    assert r.returncode == 1 and r.stdout, "CLI sai com 1 e lista os motivos"
+
+
+def testar_inventario_do_addon(mapa):
+    """Addon: só o campo com o prefixo do addon (MC_) é adicional; dashboard xml com jsp citado; relatório; cópias ignoradas."""
+    nos = nos_do(mapa)
+    campos = sorted(n["id"] for n in mapa["nos"] if n["id"].startswith("campo:"))
+    assert campos == ["campo:TGFCAB.MC_PEDIDOORIGEM"], campos
+    assert nos["campo:TGFCAB.MC_PEDIDOORIGEM"]["origem"] == "dicionario"
+    dashboards = [n for n in mapa["nos"] if n["id"].startswith("dashboard:")]
+    assert [d["id"] for d in dashboards] == ["dashboard:Painel de Pedidos"], "a cópia em .claude e o jsp citado não contam"
+    assert dashboards[0]["formato"] == "xml" and dashboards[0]["descricao"] == "Pedidos"
+    assert dashboards[0]["tabelas"] == ["tabela:MC_PEDIDO", "tabela:TGFPRO"], dashboards[0]
+    relatorio = nos["relatorio:relatorio_pedido"]
+    assert relatorio["tabelas"] == ["tabela:MC_PEDIDO", "tabela:TGFPAR"] and relatorio["arquivos"] == ["reports/pedido/pedido.jrxml"]
+
+
 def testar_html(raiz, tmp):
     mapa_json, processo_json, saida = (os.path.join(tmp, n) for n in ("mapa.json", "processo.json", "saida.html"))
     r = subprocess.run([sys.executable, os.path.join(AQUI, "extrair.py"), raiz, mapa_json],
@@ -759,7 +914,7 @@ def testar_html(raiz, tmp):
     assert "#212F41" in html and "#00D666" in html and "<svg" in html, "identidade visual ausente"
     # tour: botão presente, roteiro só cita seções que existem e a ordem leva ao menu antes de cada seção
     assert 'id="tourBtn"' in html and "ETAPAS_DO_TOUR" in html, "tour ausente"
-    secoes = set(re.findall(r"\['(\w+)', '[^']+'\]", re.search(r"const SECOES = \[(.*?)\];", html, re.S).group(1)))
+    secoes = set(re.findall(r"\['(\w+)', '[^']+'\]", re.search(r"const SECOES_POSSIVEIS = \[(.*?)\];", html, re.S).group(1)))
     roteiro = html.split("const ETAPAS_DO_TOUR = [", 1)[1].split("];", 1)[0]
     assert set(re.findall(r"secao: '(\w+)'", roteiro)) <= secoes and set(re.findall(r'data-s="(\w+)"', roteiro)) <= secoes, "tour cita seção inexistente"
     assert secoes <= set(re.findall(r"secao: '(\w+)'", roteiro)), "seção sem etapa no tour"
@@ -786,9 +941,11 @@ def main():
         raiz = os.path.join(tmp, "addon")
         montar_projeto(raiz)
         mapa = testar_extrator(raiz)
+        testar_inventario_do_addon(mapa)
         testar_processo(mapa)
         testar_escopo(mapa)
         testar_readme()
+        testar_indice_do_readme(tmp)
         testar_afetadas(mapa)
         testar_deteccao_do_tipo(tmp)
         html_modulo = testar_modulo_java(tmp)

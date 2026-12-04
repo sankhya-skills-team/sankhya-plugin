@@ -217,4 +217,4 @@ function executarComoHook() {
 
 if (require.main === module) executarComoHook();
 
-module.exports = { avaliar };
+module.exports = { avaliar, RE_COMMIT, pastaAlvo, raizDoProjeto, declaraTipo };

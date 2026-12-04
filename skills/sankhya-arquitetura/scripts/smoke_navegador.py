@@ -36,7 +36,8 @@ SCRIPT_DO_SMOKE = """
     document.querySelector('#painel .fechar').click();
     document.querySelector('#tourBtn').click(); await w(200);
     let etapas = 0;
-    while (!document.querySelector('#tour').hidden && etapas < 80) { etapas++; document.querySelector('[data-a="proximo"]').click(); await w(120); }
+    r.titulosDoTour = [];
+    while (!document.querySelector('#tour').hidden && etapas < 80) { etapas++; r.titulosDoTour.push(document.querySelector('#tourTitulo').textContent); document.querySelector('[data-a="proximo"]').click(); await w(260); }  // espera cobre as etapas puladas em cadeia
     r.etapasDoTour = etapas;
     r.nos = document.querySelectorAll('.no').length;
   } catch (e) { erros.push(String(e)); }

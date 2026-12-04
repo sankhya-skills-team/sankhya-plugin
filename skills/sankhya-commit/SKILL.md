@@ -5,7 +5,9 @@ description: >
   quais arquivos adicionar ao stage, analisa o diff e gera mensagem de commit
   no padrão Conventional Commits com emojis. Usar quando o usuário disser
   "fazer commit", "gerar commit", "commit", "mensagem de commit", "/commit"
-  ou qualquer variação de criação de mensagem de commit.
+  ou qualquer variação de criação de mensagem de commit. Também confere se o
+  README do projeto está em dia com a documentação (arquitetura, entrega) e
+  propõe atualizá-lo antes de commitar.
 ---
 
 # Skill: Commit Git
@@ -161,6 +163,23 @@ Restaurar o trecho de uma versão limpa do histórico, lendo em bytes via `subpr
 bytes multibyte neste ambiente), e mapear as palavras pelo contexto.
 
 O script **só avisa**: nunca reconverte arquivo automaticamente.
+
+#### Verificação do README
+
+Roda **antes** da mensagem, para o README atualizado entrar no mesmo commit. Executar na raiz do repositório:
+```bash
+python <diretório-da-skill>/../sankhya-arquitetura/scripts/readme_indice.py verificar .
+```
+
+- Código de saída `0` → seguir para a Etapa 4. O README está em dia ou o projeto não tem documentação de
+  arquitetura nem de entrega. Não ler o diff nem o README para decidir: quem decide é o script.
+- Código de saída `1` → o stdout lista o que está defasado. Mostrar a lista e propor atualizar o README:
+  `python <diretório-da-skill>/../sankhya-arquitetura/scripts/readme_indice.py atualizar .` seguido de
+  `git add README.md`, e repetir `git diff --cached`. Só atualizar com OK do usuário; se recusar, seguir.
+- `python` ausente ou falha do script → avisar que a verificação não rodou e seguir.
+
+Só avisa: nunca bloqueia o commit. O hook `gate-readme` repete essa verificação em todo `git commit` feito pelo
+Claude e aceita `[skip-readme]` na mensagem para ignorar um commit.
 
 ### Etapa 4 — Analisar o diff
 
@@ -320,3 +339,5 @@ passada), usar a skill `sankhya-recuperar-versao` — não é escopo desta skill
 - Nunca commitar arquivos `.env`, credenciais ou secrets — alertar se detectado no stage.
 - Mensagem sempre em português do Brasil (código e identificadores técnicos permanecem em inglês/original).
 - Corpo sempre presente — mensagem commit-only sem corpo não é aceita.
+- **Esta skill é a referência do padrão de commit.** Qualquer skill que faça commit (por exemplo
+  `sankhya-conduzir-desenvolvimento`) deve gerar a mensagem neste formato, não montar a própria.

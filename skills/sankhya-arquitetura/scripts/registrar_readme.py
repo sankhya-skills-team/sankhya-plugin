@@ -12,6 +12,10 @@ import re
 import sys
 from datetime import date
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import readme_indice
+
 INICIO = "<!-- sankhya-arquitetura:inicio -->"
 FIM = "<!-- sankhya-arquitetura:fim -->"
 CABECALHO = ["| Rotina | Arquivo | Gerado em | Revisão |", "|---|---|---|---|"]
@@ -64,6 +68,7 @@ def main(argv):
     exibido = argv[3] if len(argv) > 3 else os.path.basename(caminho_html)
     with open(caminho_readme, "w", encoding="utf-8", newline="") as f:
         f.write(registrar(readme, processo, exibido))
+    readme_indice.atualizar(os.path.dirname(os.path.abspath(caminho_readme)))    # índice e hash no mesmo passo
     print(caminho_readme)
 
 
