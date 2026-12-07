@@ -37,7 +37,7 @@ Só manualmente, digitando o comando **no início da mensagem**:
 
 ## Hook
 
-O `gate-review` (em `hooks/`) bloqueia `git commit` e `git tag` quando há `.java` alterado sem review atualizado (a mensagem lista os arquivos), quando em Addon a versão do `build.gradle` não está registrada em `docs/entregas.md`, ou quando há ajuste urgente com review pendente de um commit anterior.
+O `gate-review` (em `hooks/`) bloqueia `git commit` e `git tag` quando há `.java` alterado sem review atualizado (a mensagem lista os arquivos; no commit de merge, o que veio idêntico de um dos lados não conta), quando em Addon a versão do `build.gradle` não está registrada em `docs/entregas.md`, ou quando há ajuste urgente com review pendente de um commit anterior.
 
 ## Estado de validação
 

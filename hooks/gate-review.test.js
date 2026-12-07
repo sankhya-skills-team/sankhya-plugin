@@ -243,3 +243,54 @@ test('o arquivo marcador também libera o bloqueio de versão, uma vez', () => {
   assert.equal(avaliar(entrada('git commit -am x', raiz)).codigo, CODIGO_LIBERA);
   assert.equal(avaliar(entrada('git commit -am x', raiz)).codigo, CODIGO_BLOQUEIO);
 });
+
+// Commit de merge: o git regrava os arquivos trazidos e eles aparecem no status. O que veio
+// idêntico de um dos lados do merge não é código novo da pessoa e não exige review.
+function prepararMerge({ conflito }) {
+  const raiz = criarProjeto();
+  const arquivo = gravarJava(raiz);
+  git(raiz, 'add', '-A');
+  git(raiz, 'commit', '-q', '-m', 'base');
+  const principal = git(raiz, 'rev-parse', '--abbrev-ref', 'HEAD').trim();
+
+  git(raiz, 'checkout', '-q', '-b', 'feature');
+  fs.writeFileSync(arquivo, 'class Exemplo { int doFeature; }\n');
+  git(raiz, 'commit', '-q', '-am', 'feature');
+
+  git(raiz, 'checkout', '-q', principal);
+  if (conflito) {
+    fs.writeFileSync(arquivo, 'class Exemplo { int doPrincipal; }\n');
+    git(raiz, 'commit', '-q', '-am', 'principal');
+  }
+  try {
+    git(raiz, 'merge', '--no-commit', '--no-ff', 'feature');
+  } catch {
+    // merge com conflito termina com código 1 e deixa o MERGE_HEAD
+  }
+  return { raiz, arquivo };
+}
+
+test('commit de merge sem conflito, com .java trazido pelo merge, é liberado', () => {
+  const { raiz } = prepararMerge({ conflito: false });
+  assert.equal(avaliar(entrada('git commit -m merge', raiz)).codigo, CODIGO_LIBERA);
+});
+
+test('commit de merge com conflito resolvido em conteúdo novo continua exigindo review', () => {
+  const { raiz, arquivo } = prepararMerge({ conflito: true });
+  fs.writeFileSync(arquivo, 'class Exemplo { int doFeature; int doPrincipal; }\n');
+  git(raiz, 'add', '-A');
+  assert.equal(avaliar(entrada('git commit -m merge', raiz)).codigo, CODIGO_BLOQUEIO);
+});
+
+test('conflito resolvido escolhendo um dos lados não exige review', () => {
+  const { raiz, arquivo } = prepararMerge({ conflito: true });
+  fs.writeFileSync(arquivo, 'class Exemplo { int doFeature; }\n');
+  git(raiz, 'add', '-A');
+  assert.equal(avaliar(entrada('git commit -m merge', raiz)).codigo, CODIGO_LIBERA);
+});
+
+test('fora de merge, o .java trazido por outro meio continua bloqueando', () => {
+  const raiz = criarProjeto();
+  gravarJava(raiz);
+  assert.equal(avaliar(entrada('git commit -m x', raiz)).codigo, CODIGO_BLOQUEIO);
+});

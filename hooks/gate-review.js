@@ -2,6 +2,8 @@
 //  1. há .java alterado sem um relatório de review mais novo em docs/reviews/;
 //  2. (Addon) a versão do build.gradle mudou e docs/entregas.md não registra essa versão;
 //  3. há um ajuste urgente com review pendente, de um commit anterior, em docs/entregas.md.
+// No commit de um merge em andamento, o .java idêntico ao de um dos lados do merge não conta:
+// veio de commits já existentes, não é código novo desta pessoa.
 // Só age em projeto que declara "Tipo: Módulo Java" ou "Tipo: Addon" no CLAUDE.md.
 // Nunca atrapalha o fluxo por erro próprio: qualquer falha inesperada libera.
 //
@@ -116,6 +118,35 @@ function javaAlterados(raiz) {
   return arquivos.filter((arquivo) => fs.existsSync(arquivo));
 }
 
+const caminhoRelativo = (raiz, arquivo) => path.relative(raiz, arquivo).split(path.sep).join('/');
+
+function hashNoCommit(raiz, referencia, arquivo) {
+  try {
+    return git(raiz, 'rev-parse', `${referencia}:${caminhoRelativo(raiz, arquivo)}`).trim();
+  } catch {
+    return null;
+  }
+}
+
+function mergeEmAndamento(raiz) {
+  try {
+    git(raiz, 'rev-parse', '-q', '--verify', 'MERGE_HEAD');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Em merge, o git regrava os arquivos trazidos e o status os lista, mesmo já revisados na outra
+// branch. Só fica o que difere de HEAD e de MERGE_HEAD: conflito resolvido ou combinado com conteúdo novo.
+function comConteudoNovoNoMerge(raiz, arquivos) {
+  if (!mergeEmAndamento(raiz)) return arquivos;
+  return arquivos.filter((arquivo) => {
+    const hashAtual = git(raiz, 'hash-object', '--', arquivo).trim();
+    return hashAtual !== hashNoCommit(raiz, 'HEAD', arquivo) && hashAtual !== hashNoCommit(raiz, 'MERGE_HEAD', arquivo);
+  });
+}
+
 function relatorioMaisRecenteMs(raiz) {
   const pasta = path.join(raiz, PASTA_RELATORIOS);
   if (!fs.existsSync(pasta)) return 0;
@@ -174,7 +205,7 @@ function motivoDeBloqueio(raiz, comando) {
   if (versaoNova && !entregas.some((e) => e.versao === versaoNova)) return mensagemSemEntrega(versaoNova);
   if (versaoNova && entregas.some((e) => ajustePendente(e) && e.versao === versaoNova)) return null;
 
-  const alterados = javaAlterados(raiz);
+  const alterados = comConteudoNovoNoMerge(raiz, javaAlterados(raiz));
   if (alterados.length === 0) return null;
   const fonteMaisNovaMs = Math.max(...alterados.map((arquivo) => fs.statSync(arquivo).mtimeMs));
   const relatorioMs = relatorioMaisRecenteMs(raiz);
