@@ -324,23 +324,103 @@ function formatarParaBanco(valorInput) {
 
 ---
 
-## Ocultar barra do Sankhya (padrão de todos os HTML5)
+## Remover a moldura nativa do dashboard (opt-in: perguntar antes)
 
-Injetar CSS no documento pai para ocultar a barra de título do dashboard e o botão de configuração GWT que aparece sobreposto ao iframe:
+Ao gerar um componente HTML5, **pergunte ao usuário** quais partes da moldura nativa do Sankhya ele quer remover (seleção múltipla). Se ele não quiser remover nada, **não inclua o script**. Se escolher alguma, inclua o script abaixo com as constantes ligadas só nas opções escolhidas.
+
+| Opção | O que remove |
+|---|---|
+| Painel de filtros nativo | A barra lateral recolhida (`.VCompactBar`, 20px) e os 22px que o Sankhya reserva para ela |
+| Botão "Imprimir Gráfico" | O botão que o Sankhya sobrepõe no canto superior direito do componente (`.chartConfigButton`) |
+| Margens brancas | As faixas brancas à direita e embaixo (a janela ocupa só 99% do espaço) e a borda de 1px da janela |
+
+**Avisos a dar junto com a pergunta:**
+- Remover o painel de filtros esconde os parâmetros de filtro nativos do dashboard. Se o dashboard depende de parâmetros (`:PARAM`), o componente precisa ter filtros próprios.
+- As regras valem para o **dashboard inteiro**, não só para o gadget: afetam todos os gadgets daquele dashboard, inclusive os nativos. Por isso, **todos os componentes HTML5 do mesmo dashboard devem usar as mesmas opções**. Se um gadget pedir para remover e outro não, vale a união das escolhas.
+- A barra de título da janela (`.DashWindow-TopBar`) **não** deve ser escondida: ela tem os botões nativos de edição.
+
+### Como funciona
+
+- O dashboard HTML5 roda num frame GWT (`/mge/Dashboard.html5`) da **mesma origem** que o componente. O componente roda num `iframe` dentro dele e acessa `window.frameElement.ownerDocument`.
+- Cada dashboard aberto numa aba tem o seu próprio frame, então o estilo injetado fica preso ao dashboard que carregou o componente. Não foi verificado o caso de trocar de dashboard dentro do mesmo frame.
+- Classes GWT são ofuscadas; só estas são estáveis:
+
+| Classe | O que é | Regra |
+|---|---|---|
+| `.VCompactBar` | painel de filtros recolhido | `display: none` |
+| `.dyna-gadget > div` | wrapper que reserva 22px para o painel com `padding-left` | `padding: 0; background: transparent` |
+| `.dashWindow-size` | janela do gadget, 99% de largura/altura pela regra `.window-1` | `width/height: 100%; margin: 0` |
+| `.DashWindow` | janela com borda de 1px | `border: 0` |
+| `.chartConfigButton` | botão "Imprimir Gráfico" | `display: none` |
+
+- **Um `<style>` por opção, cada um com `id` próprio.** Com um `id` único para tudo, o primeiro gadget a carregar definia o CSS do dashboard e a escolha dos demais era ignorada em silêncio (o segundo script retornava cedo). Com `id` por opção, cada gadget injeta só o que ainda não existe, e a ordem de carga não importa.
+- **Armadilha das margens:** o GWT fixa em pixels o tamanho do `iframe` e dos wrappers no carregamento, calculado com a janela ainda em 99%. Aumentar só `.dashWindow-size` não basta: a janela cresce e o componente não. Por isso o script marca com uma classe que força 100% a cadeia de elementos de **todos** os `iframe`s do dashboard até `.DashWindow-Container`, e não só a do próprio gadget. Só a opção **Margens brancas** precisa disso.
+- Se o componente abrir fora do dashboard (sem `frameElement` ou origem diferente), o script não faz nada.
+
+### Script
+
+Colocar no início do `<script>` do componente. Ligar/desligar cada opção pelas constantes.
 
 ```javascript
-try {
-    const style = parent.document.createElement('style');
-    style.textContent = [
-        '.VCompactBar, .DashWindow-TopBar-Title { display: none !important; }',
-        '.gwt-Button.chartConfigButton { display: none !important; }'
-    ].join(' ');
-    parent.document.head.appendChild(style);
-} catch (e) { /* ignora se cross-origin */ }
+/*
+ * Moldura nativa do dashboard HTML5 (frame Dashboard.html5, mesma origem).
+ * Um <style> por opção, cada um com id próprio: a ordem de carga dos gadgets não importa.
+ * As regras valem para o dashboard inteiro; use as mesmas opções em todos os componentes dele.
+ * A barra de título da janela (.DashWindow-TopBar) fica: ela tem os botões nativos de edição.
+ * Classes estáveis do Sankhya 4.36; se uma versão futura mudar os nomes, o dash só volta a ter a moldura.
+ */
+(function removerMolduraDoDashboard() {
+    var REMOVER_PAINEL_DE_FILTROS = true;
+    var REMOVER_BOTAO_IMPRIMIR = true;
+    var REMOVER_MARGENS_BRANCAS = true;
+
+    var CLASSE_QUE_OCUPA_A_JANELA = 'componente-ocupa-janela';
+
+    var frame;
+    try { frame = window.frameElement; } catch (origemDiferente) { return; }
+    if (!frame || !frame.closest('.DashWindow-Container')) return;
+
+    var documentoDoDashboard = frame.ownerDocument;
+
+    function injetarEstilo(id, css) {
+        if (documentoDoDashboard.getElementById(id)) return;
+        var estilo = documentoDoDashboard.createElement('style');
+        estilo.id = id;
+        estilo.textContent = css;
+        documentoDoDashboard.head.appendChild(estilo);
+    }
+
+    if (REMOVER_PAINEL_DE_FILTROS) {
+        injetarEstilo('moldura-painel-de-filtros',
+            '.VCompactBar { display: none !important; }'
+            + '.dyna-gadget > div { padding: 0 !important; background: transparent !important; }');
+    }
+    if (REMOVER_BOTAO_IMPRIMIR) {
+        injetarEstilo('moldura-botao-imprimir', '.chartConfigButton { display: none !important; }');
+    }
+    if (REMOVER_MARGENS_BRANCAS) {
+        injetarEstilo('moldura-margens-brancas',
+            '.dashWindow-size { width: 100% !important; height: 100% !important; margin: 0 !important; }'
+            + '.DashWindow { border: 0 !important; }'
+            + '.' + CLASSE_QUE_OCUPA_A_JANELA + ' { width: 100% !important; height: 100% !important; left: 0 !important;'
+            + ' top: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }');
+        // O GWT fixa em pixels o tamanho do iframe e dos wrappers, calculado com a janela ainda em 99%: sem forçar
+        // 100% neles, a janela cresce e o componente não. A regra da janela vale para todos os gadgets do dashboard,
+        // então a cadeia de todos os iframes é marcada, não só a deste gadget.
+        [].forEach.call(documentoDoDashboard.querySelectorAll('.DashWindow-Container iframe'), function (iframeDoGadget) {
+            for (var elemento = iframeDoGadget; elemento && !elemento.classList.contains('DashWindow-Container'); elemento = elemento.parentElement) {
+                elemento.classList.add(CLASSE_QUE_OCUPA_A_JANELA);
+            }
+        });
+    }
+})();
 ```
 
-> **Por que ocultar `.gwt-Button.chartConfigButton`?**
-> O Sankhya injeta um botão de configuração GWT com `position: absolute` por cima do iframe do componente HTML5. Ele fica na posição `top: 7px; right: 10px` e sobrepõe controles do próprio dashboard. Como componentes HTML5 não utilizam as configurações nativas de BI, esse botão pode ser ocultado com segurança.
+### Se parar de funcionar
+
+- Após upgrade do Sankhya, a moldura pode voltar (nomes de classe mudaram). Inspecionar no Chrome o frame `iframe.gwt-Frame` → `/mge/Dashboard.html5` e conferir as classes da tabela.
+- Em base nova, o gadget precisa ser autorizado em **Autorização de Customizações** antes de renderizar.
+- Validado no Sankhya 4.36 (4.36b197), incluindo dois gadgets com opções diferentes no mesmo dashboard, nas duas ordens de carga.
 
 ---
 
@@ -354,6 +434,8 @@ try {
 6. Editar o componente HTML5 → informar o nome do arquivo de entrada (`index.jsp` ou `index.html`)
 7. Salvar o gadget → fazer upload do ZIP
 8. Se houver XML separado: usar botão **Importar XML** para carregar parâmetros e estrutura de níveis
+
+> **O ZIP precisa ter entrada explícita de diretório** (`index/` antes de `index/index.html`). Sem ela, o servidor cria a pasta temporária do componente e **não extrai nenhum arquivo**; o preview falha com `Erro durante tratamento do componente ... O sistema não pode encontrar o caminho especificado`. Além disso, o `Compress-Archive` do Windows PowerShell grava os caminhos com `\` e o Sankhya lista o entryPoint como `index\index.html`. Gere o ZIP com `/` e entrada de diretório, por exemplo com Python: `zf.writestr('index/', '')` seguido de `zf.write('index.html', 'index/index.html')`. Se o entryPoint aparecer com `/` no seletor "Ponto de Entrada", o ZIP está certo.
 
 ---
 

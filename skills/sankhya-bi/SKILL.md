@@ -72,6 +72,11 @@ A sintaxe SQL difere significativamente:
 **Pergunta 2 — Localização dos arquivos do projeto:**
 > "Qual é a pasta raiz do projeto? (para salvar os arquivos nos caminhos corretos)"
 
+**Pergunta 3 — Moldura nativa (só para componente HTML5):**
+> "Quais partes da moldura nativa do Sankhya você quer remover? (pode marcar várias) 1) painel de filtros nativo; 2) botão 'Imprimir Gráfico'; 3) margens brancas; ou nenhuma."
+
+Se a resposta for "nenhuma", não incluir o script. Se escolher alguma, incluir o script de `references/06-html5-component.md` (seção "Remover a moldura nativa do dashboard") com as constantes ligadas só nas opções escolhidas, e repassar os avisos da seção (remover o painel esconde os filtros nativos; as regras valem para o dashboard inteiro, então todos os componentes HTML5 dele devem usar as mesmas opções).
+
 ---
 
 ## Onde salvar os arquivos gerados

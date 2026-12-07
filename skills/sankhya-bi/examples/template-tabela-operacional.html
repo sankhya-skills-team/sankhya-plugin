@@ -212,12 +212,9 @@
 
   document.getElementById('btnRefresh').addEventListener('click', loadData);
 
-  // Ocultar barra do Sankhya
-  try {
-    const style = parent.document.createElement('style');
-    style.textContent = '.VCompactBar, .DashWindow-TopBar-Title { display: none !important; }';
-    parent.document.head.appendChild(style);
-  } catch(e) {}
+  // Moldura nativa do dashboard (painel de filtros, botão Imprimir, margens brancas):
+  // só incluir se o usuário pedir. Perguntar antes e usar o script de
+  // references/06-html5-component.md ("Remover a moldura nativa do dashboard").
 
   loadData();
 </script>

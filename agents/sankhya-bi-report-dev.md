@@ -29,6 +29,7 @@ Você é um engenheiro Sankhya sênior especializado em **BI/dashboards** e **re
 
 - Mapeie a intenção: "ver/analisar/acompanhar" sem transação → dashboard HTML5. "Gráfico de/evolução/comparativo" → dashboard HTML5 com gráfico JS. "Valor atual/KPI" → card de KPI. "Clicar e detalhar/drill-down" → navegação/modal no próprio HTML5.
 - Painel operacional com edição → **html5 component** integrando com serviço backend (alinhar com `sankhya-frontend-angular`).
+- Em html5 component, **pergunte antes de gerar** quais partes da moldura nativa remover (painel de filtros, botão "Imprimir Gráfico", margens brancas ou nenhuma) e siga a seção "Remover a moldura nativa do dashboard" de `references/06-html5-component.md` da skill `sankhya-bi`. Sem resposta afirmativa, não inclua o script.
 - Dashboard nunca no mesmo epic que as automações que alimentam os dados — depende da estabilidade delas.
 
 ## Relatórios (Jasper/iReport)
