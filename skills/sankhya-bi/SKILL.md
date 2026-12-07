@@ -234,7 +234,7 @@ Dois padrões disponíveis:
 - **JSP + `<snk:load/>`** → `executeQuery(sql, arr, onSuccess, onError)` — suporta `${BASE_FOLDER}` para assets
 - **HTML puro + SankhyaJX** → `JX.consultar(sql).then(result => ...)` — mais simples, sem servidor
 
-Ambos são empacotados em ZIP: `NNN_html5Component.zip` contendo pasta `index/` com o arquivo principal.
+Ambos são empacotados em ZIP: `NNN_html5Component.zip` contendo o arquivo principal na raiz ou numa subpasta (como `index/`, que é opcional e exige entrada de diretório no ZIP; ver `references/06-html5-component.md`).
 
 **Template pronto:** `examples/template-tabela-operacional.html`
 

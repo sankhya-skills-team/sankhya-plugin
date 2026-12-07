@@ -1,6 +1,6 @@
 {
   "name": "sankhya",
-  "version": "1.38.1",
+  "version": "1.38.2",
   "description": "Skills, agents e hooks para desenvolvimento no ERP Sankhya: Addon Studio, Módulo Java, persistência JAPE, botão de ação por procedure (rotina de banco), triggers Oracle, JasperReports com padrão visual DSTech, BI/dashboards, dicionário de dados, kit de produtos no core, frontend sankhya-js, análise de requisitos, geração de escopo, doc. de entrega, mapa de arquitetura (HTML) de rotinas de Addon e Módulo Java, apontamento de OS, condução do desenvolvimento em fases e commits; suíte de code review, agents de dev especializados e hooks de encoding, auto-update e gate de review.",
   "author": {
     "name": "Sankhya Skills Team",

@@ -427,7 +427,7 @@ Colocar no início do `<script>` do componente. Ligar/desligar cada opção pela
 ## Processo de deploy do componente HTML5
 
 1. Criar o arquivo `index.jsp` ou `index.html`
-2. Criar pasta `index/` e colocar o arquivo dentro
+2. Colocar o arquivo na raiz do ZIP (ou numa subpasta, como `index/`; a pasta é opcional, ver a nota abaixo)
 3. Compactar em ZIP: `NNN_html5Component.zip` (onde `NNN` = código do componente)
 4. No Sankhya: `Configurações > Avançado > Construtor de Componentes de BI`
 5. Criar novo gadget → aba **Design** → arrastar **Controles > HTML5** para a área de trabalho
@@ -435,7 +435,11 @@ Colocar no início do `<script>` do componente. Ligar/desligar cada opção pela
 7. Salvar o gadget → fazer upload do ZIP
 8. Se houver XML separado: usar botão **Importar XML** para carregar parâmetros e estrutura de níveis
 
-> **O ZIP precisa ter entrada explícita de diretório** (`index/` antes de `index/index.html`). Sem ela, o servidor cria a pasta temporária do componente e **não extrai nenhum arquivo**; o preview falha com `Erro durante tratamento do componente ... O sistema não pode encontrar o caminho especificado`. Além disso, o `Compress-Archive` do Windows PowerShell grava os caminhos com `\` e o Sankhya lista o entryPoint como `index\index.html`. Gere o ZIP com `/` e entrada de diretório, por exemplo com Python: `zf.writestr('index/', '')` seguido de `zf.write('index.html', 'index/index.html')`. Se o entryPoint aparecer com `/` no seletor "Ponto de Entrada", o ZIP está certo.
+> **Estrutura do ZIP (validada no Sankhya 4.36b197):**
+> - **Arquivos na raiz do ZIP funcionam** (ex.: `index.html`, `painel.jsp`), sem pasta. O ponto de entrada é o nome do arquivo.
+> - **A pasta `index/` não é obrigatória.** Se usar subpasta, o ZIP **precisa ter a entrada explícita de diretório** (`index/` antes de `index/index.html`). Sem ela, o servidor cria a pasta temporária do componente e **não extrai nenhum arquivo**; o preview falha com `Erro durante tratamento do componente ... O sistema não pode encontrar o caminho especificado`.
+> - Em ZIP gerado por script (por exemplo `Compress-Archive` do Windows PowerShell, que grava os caminhos com `\`), prefira arquivos na raiz ou gere com `/` e entrada de diretório. Com Python: `zf.writestr('index/', '')` seguido de `zf.write('index.html', 'index/index.html')`. A influência do `\` sozinho não foi isolada: o teste que falhou também não tinha a entrada de diretório.
+> - Para conferir: o seletor "Ponto de Entrada" lista o caminho de cada arquivo extraído. Se vier com `/` (ou só o nome, na raiz), o ZIP está certo.
 
 ---
 
