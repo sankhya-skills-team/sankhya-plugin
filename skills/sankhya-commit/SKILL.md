@@ -31,6 +31,27 @@ Classificar saída em três grupos:
 - **Modificados não staged** (segunda coluna não-espaço: ` M`, ` D`, ` R`)
 - **Não rastreados** (prefixo `??`)
 
+#### Arquivos sensíveis → `.gitignore` desde já
+
+Antes de apresentar a lista, procurar nos três grupos arquivos sensíveis (comparar pelo nome, em
+qualquer pasta): `.env`, `.env.*` (exceto `.env.example`, `.env.sample`, `.env.template`), `*.pem`,
+`*.key`, `*.p12`, `*.pfx`, `*.jks`, `credentials*.json`, `id_rsa*`.
+
+Para cada um encontrado:
+- **Não rastreado (`??`)**: acrescentar o caminho (ou o padrão, se houver mais de um do mesmo tipo)
+  ao `.gitignore` da raiz, criando-o se não existir, sem duplicar linha já presente. Ele some do
+  `git status` e não entra em nenhuma opção de add. O `.gitignore` alterado aparece como modificado
+  e segue o fluxo normal.
+- **Já no stage (`A`)**: `git reset HEAD -- <arquivo>` e tratar como não rastreado (regra acima).
+- **Já rastreado no repositório (`M`)**: não mexer no `.gitignore` (não adianta, o Git continua
+  rastreando), **omitir da lista apresentada** e das opções `1`/`2` de add; se estiver staged,
+  `git reset HEAD -- <arquivo>`. Alertar que o arquivo já está no histórico e sugerir
+  `git rm --cached <arquivo>` (só para de rastrear dali em diante; o histórico antigo continua com
+  o conteúdo) + rotação da credencial; só executar com OK do usuário. Apagar do histórico
+  (`git filter-repo`/BFG + force push) está fora do escopo desta skill.
+
+Informar ao usuário, em uma linha, o que foi ignorado/retirado do stage/omitido.
+
 Apresentar ao usuário no formato:
 
 ```
@@ -61,7 +82,15 @@ Aguardar resposta do usuário.
 - `3` → executar `git add` apenas nos arquivos não rastreados (`??`)
 - Lista de arquivos → executar `git add <arquivo1> <arquivo2> ...` para cada arquivo informado
 
-Após o add, executar `git status --short` para confirmar o que está staged.
+Arquivos sensíveis (padrões da Etapa 1) já estão fora da lista. Mesmo assim, não usar
+`git add -A` nem `git add .`: adicionar sempre a lista explícita de arquivos.
+
+- Lista informada pelo usuário com arquivo sensível: pedir confirmação explícita antes de incluir.
+  Sem confirmação, descartar o arquivo.
+
+Após o add, executar `git status --short` para confirmar o que está staged e conferir com
+`git diff --cached --name-only` que nenhum arquivo sensível não confirmado entrou; se entrou,
+`git reset HEAD -- <arquivo>` e tratar como na Etapa 1.
 
 ### Etapa 3 — Obter diff
 
@@ -103,6 +132,34 @@ Deseja re-adicionar esses arquivos ao stage com o conteúdo atual?
 
 - `1` → executar `git add <arquivo>` para cada arquivo `AM`, depois repetir `git diff --cached`
 - `2` → prosseguir normalmente
+
+#### Verificação de segredos no conteúdo staged
+
+Pega segredo em arquivo de nome comum (ex.: `config-prod.properties`). Olhar só as linhas
+adicionadas (`+`, exceto o cabeçalho `+++`) do `git diff --cached`, procurando, sem diferenciar
+maiúsculas: `password=`, `passwd=`, `senha=`, `secret`, `token=`, `api_key`/`apikey`,
+`BEGIN ... PRIVATE KEY`, `jdbc:` com `password`.
+
+É **alerta, nunca bloqueio**: código legítimo cita "password" com frequência (falso positivo).
+Não vê segredo que já estava no arquivo e não foi tocado pela mudança, nem formato fora dos padrões.
+
+Se houver ocorrência, mostrar arquivo e linha (sem imprimir o valor do segredo, mascarar depois do
+`=`) e perguntar:
+
+```
+⚠️  Possível segredo no conteúdo staged:
+  [arquivo:linha — trecho com o valor mascarado]
+
+  1 - Seguir assim mesmo (falso positivo)
+  2 - Retirar esses arquivos do stage
+  3 - Retirar do stage e pôr no .gitignore (só vale para arquivo não rastreado)
+```
+
+- `1` → prosseguir
+- `2` → `git reset HEAD -- <arquivo>` e repetir `git diff --cached`
+- `3` → como `2`; se o arquivo for rastreado, avisar que o `.gitignore` não adianta e não alterá-lo
+
+Sem ocorrência: seguir sem mensagem.
 
 #### Verificação de encoding dos arquivos staged
 
@@ -336,7 +393,10 @@ passada), usar a skill `sankhya-recuperar-versao` — não é escopo desta skill
 
 - Sem "Ótima pergunta!", "Claro!", "Vou ajudar", ou qualquer filler.
 - Nunca inventar mudanças que não estejam no diff.
-- Nunca commitar arquivos `.env`, credenciais ou secrets — alertar se detectado no stage.
+- Nunca commitar arquivos `.env`, credenciais ou secrets (padrões na Etapa 1). Os não rastreados vão
+  para o `.gitignore` já na Etapa 1, saem do stage se aparecerem e só entram com confirmação
+  explícita do usuário. Segredo em arquivo de nome comum é pego pela verificação de conteúdo
+  (alerta com pergunta, não bloqueio).
 - Mensagem sempre em português do Brasil (código e identificadores técnicos permanecem em inglês/original).
 - Corpo sempre presente — mensagem commit-only sem corpo não é aceita.
 - **Esta skill é a referência do padrão de commit.** Qualquer skill que faça commit (por exemplo
