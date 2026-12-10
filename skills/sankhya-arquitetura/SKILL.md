@@ -35,7 +35,7 @@ Gera `arquitetura-<rotina>.html`: o fato vem do código (extração por script),
 
 ## Quando o processo pode estar defasado
 
-`python {SKILL_DIR}/scripts/afetadas.py <mapa.json> <processo.json> <arquivo> [<arquivo> ...]` diz quais arquivos da lista pertencem à rotina (o escopo dela, não o pacote inteiro) e qual é o pacote da rotina, em uma linha JSON. Quem chama passa só os arquivos de uma pessoa (por exemplo, os da branch da fase) e nunca o histórico da base: assim o trabalho de outro dev no mesmo projeto não entra na conta. É informativo: não regera nada.
+`python {SKILL_DIR}/scripts/afetadas.py <mapa.json> <processo.json> <arquivo> [<arquivo> ...]` diz quais arquivos da lista pertencem à rotina (o escopo dela, não o pacote inteiro) e qual é o pacote da rotina, em uma linha JSON. Quem chama passa só os arquivos de uma pessoa (os da branch da fase, os de um ajuste ou o delta da entrega) e nunca o histórico da base: assim o trabalho de outro dev no mesmo projeto não entra na conta. É informativo: não regera nada.
 
 ## O que o HTML traz
 
