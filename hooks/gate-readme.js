@@ -1,4 +1,4 @@
-// Hook PreToolUse (Bash): avisa, sem bloquear, quando o README do projeto está defasado em relação aos
+// Parte do hook PreToolUse (Bash) do gate-review.js: avisa, sem bloquear, quando o README do projeto está defasado em relação aos
 // documentos de arquitetura e de entrega. Quem decide "em dia" é readme_indice.py (único cálculo do hash).
 // Só age em git commit de projeto que declara "Tipo:" no CLAUDE.md, como o gate-review.
 // Escape: [skip-readme] na mensagem do commit. Nunca atrapalha o fluxo: qualquer falha libera em silêncio.
@@ -44,30 +44,5 @@ function avaliar(entrada) {
   }
 }
 
-function executarComoHook() {
-  let texto = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', (parte) => (texto += parte));
-  process.stdin.on('end', () => {
-    let entrada = null;
-    try {
-      entrada = JSON.parse(texto);
-    } catch {
-      process.exit(0);
-    }
-    const { aviso } = avaliar(entrada);
-    if (aviso) {
-      process.stdout.write(
-        JSON.stringify({
-          systemMessage: aviso,
-          hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: aviso },
-        }) + '\n',
-      );
-    }
-    process.exit(0);
-  });
-}
-
-if (require.main === module) executarComoHook();
-
+// Sem entrada própria: roda dentro do hook do gate-review.js, que só chama avaliar quando libera o comando.
 module.exports = { avaliar };

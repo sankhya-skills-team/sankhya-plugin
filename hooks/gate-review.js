@@ -1,4 +1,5 @@
-// Hook PreToolUse (Bash): bloqueia git commit e git tag em projeto Sankhya quando
+// Hook PreToolUse (Bash), único dos gates de commit: quando libera, roda também o aviso do gate-readme.js.
+// Bloqueia git commit e git tag em projeto Sankhya quando
 //  1. há .java alterado sem um relatório de review mais novo em docs/reviews/;
 //  2. (Addon) a versão do build.gradle mudou e docs/entregas.md não registra essa versão;
 //  3. há um ajuste urgente com review pendente, de um commit anterior, em docs/entregas.md.
@@ -242,8 +243,21 @@ function executarComoHook() {
     }
     const { codigo, mensagem } = avaliar(entrada);
     if (mensagem) process.stderr.write(mensagem + '\n');
+    if (codigo === CODIGO_LIBERA) avisarReadmeDefasado(entrada);
     process.exit(codigo);
   });
+}
+
+// Um hook só para os dois gates: um node por Bash, não dois. Require aqui porque gate-readme requer este módulo.
+function avisarReadmeDefasado(entrada) {
+  const { aviso } = require('./gate-readme.js').avaliar(entrada);
+  if (!aviso) return;
+  process.stdout.write(
+    JSON.stringify({
+      systemMessage: aviso,
+      hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: aviso },
+    }) + '\n',
+  );
 }
 
 if (require.main === module) executarComoHook();

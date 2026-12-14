@@ -142,6 +142,19 @@ test('execução como hook: stdin lixo sai com código 0', () => {
   assert.equal(resultado.status, CODIGO_LIBERA);
 });
 
+test('execução como hook: commit liberado com README defasado sai com 0 e o aviso do gate-readme no stdout', () => {
+  const raiz = criarProjeto();
+  const pasta = path.join(raiz, 'docs', 'arquitetura');
+  fs.mkdirSync(pasta, { recursive: true });
+  fs.writeFileSync(path.join(pasta, 'arquitetura-pedido.html'), '<html>v1</html>');
+  const resultado = spawnSync('node', [path.join(__dirname, 'gate-review.js')], {
+    input: JSON.stringify(entrada('git commit -m x', raiz)),
+    encoding: 'utf8',
+  });
+  assert.equal(resultado.status, CODIGO_LIBERA);
+  assert.match(JSON.parse(resultado.stdout).hookSpecificOutput.additionalContext, /README/);
+});
+
 test('a mensagem de bloqueio lista só os arquivos pendentes, com limite', () => {
   const raiz = criarProjeto();
   for (let i = 1; i <= 12; i++) gravarJava(raiz, `Classe${i}.java`);
