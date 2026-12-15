@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RDM - Deploy de Add-on</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Paleta clara Sankhya (DESIGN.md). Verde escuro só para texto: #4ADE80 não tem contraste sobre branco. */
+:root{
+ --verde:#4ADE80;--verde-claro:#DCFCE7;--verde-texto:#15803D;--azul:#0EA5E9;
+ --tinta:#243143;--cinza:#4B5563;--cinza-claro:#9CA3AF;--linha:#E5E7EB;--fundo:#F0FAF0;
+}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.5"Work Sans",ui-sans-serif,system-ui,sans-serif;background:var(--fundo);color:var(--tinta);
+ display:flex;gap:24px;padding:24px;align-items:flex-start}
+
+/* ---------- painel lateral ---------- */
+#painel{width:300px;flex:none;background:#fff;border-radius:8px;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto;
+ box-shadow:0 1px 2px rgba(10,12,18,.05),0 2px 6px rgba(0,0,0,.05)}
+#painel .topo{padding:16px 18px;border-bottom:1px solid var(--linha)}
+#painel .topo strong{display:block;font-size:15px}
+#painel .topo span{color:var(--cinza);font-size:12px}
+#painel fieldset{border:0;margin:0;padding:14px 18px;border-bottom:1px solid var(--linha)}
+#painel legend{padding:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--verde-texto);float:left;width:100%}
+#painel legend+*{clear:both}
+#painel label{display:block;margin:10px 0 4px;font-size:12px;font-weight:500;color:var(--cinza)}
+#painel label.ck{display:flex;align-items:center;gap:8px;color:var(--tinta);font-weight:400}
+#painel input:not([type=checkbox]){width:100%;padding:8px 10px;border:1px solid #D1D5DB;border-radius:6px;font:inherit;color:var(--tinta);background:#fff}
+#painel input:focus{outline:2px solid var(--azul);outline-offset:-1px;border-color:transparent}
+#painel .dica{color:var(--cinza);font-size:11px;margin:8px 0 0}
+#painel .acoes{display:flex;flex-wrap:wrap;gap:8px}
+input[type=checkbox],input[type=radio]{accent-color:var(--verde-texto)}
+button{font:inherit;font-weight:500;padding:8px 14px;cursor:pointer;background:#fff;color:var(--tinta);border:1px solid #D1D5DB;border-radius:6px}
+button:hover{border-color:var(--verde)}
+button.primario{background:var(--verde);border-color:var(--verde);font-weight:600;width:100%;margin-top:14px}
+button.primario:hover{background:#22C55E}
+/* botão de PDF no padrão da skill sankhya-doc-entrega: impressão nativa do navegador */
+#gerarPdf{width:100%;margin-top:12px;background:var(--tinta);color:#fff;border-color:var(--tinta);font-weight:600;font-size:14px;padding:10px 14px}
+#gerarPdf:hover{filter:brightness(1.15)}
+
+/* ---------- folha ---------- */
+#folha{width:210mm;min-height:297mm;flex:none;background:#fff;padding:14mm 14mm 12mm;border-radius:4px;
+ box-shadow:0 1px 2px rgba(10,12,18,.05),0 8px 24px rgba(0,0,0,.06)}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:3px solid var(--verde)}
+.marca{display:flex;align-items:center;gap:14px}
+.marca img{max-height:44px;max-width:130px}
+.sobre{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--verde-texto)}
+h1{margin:2px 0 0;font-size:24px;font-weight:600;line-height:1.15}
+.tipo{text-align:right}
+.tipo .rot{display:block;font-size:11px;color:var(--cinza);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tipo .chips{justify-content:flex-end}
+
+/* chip: checkbox/radio com o rótulo como pílula */
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--linha);border-radius:999px;
+ font-size:11.5px;color:var(--cinza);cursor:pointer;user-select:none;background:#fff}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--cinza-claro)}
+.chip:has(input:checked){background:var(--verde-claro);border-color:var(--verde);color:var(--tinta);font-weight:500}
+.chip:has(input:checked)::before{background:var(--verde-texto);border-color:var(--verde-texto)}
+.chip:has(input:focus-visible){outline:2px solid var(--azul)}
+
+/* identificação */
+.ident{display:grid;grid-template-columns:repeat(4,1fr);gap:0 20px;padding:14px 0 4px}
+.campo .rot{display:block;font-size:11px;color:var(--cinza)}
+.campo [contenteditable]{font-size:14px;font-weight:500}
+
+/* janela da mudança */
+.janela{display:grid;grid-template-columns:repeat(5,1fr);margin:12px 0 4px;background:var(--fundo);border:1px solid #D9F2DE;border-radius:8px}
+.janela .campo{padding:10px 14px;border-left:1px solid #D9F2DE}
+.janela .campo:first-child{border-left:0}
+.janela [contenteditable]{font-size:18px;font-weight:600}
+
+/* seções */
+section{margin-top:18px;break-inside:avoid-page}
+h2{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;font-size:14px;font-weight:600;break-after:avoid}
+h2 .n{font-size:11px;font-weight:700;color:var(--verde-texto);background:var(--verde-claro);border-radius:4px;padding:1px 6px}
+h2::after{content:"";flex:1;height:1px;background:var(--linha);align-self:center}
+
+.cartoes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.cartao{border:1px solid var(--linha);border-top:3px solid var(--verde);border-radius:6px;padding:10px 12px;break-inside:avoid}
+.cartao h3{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--cinza)}
+.cartao [contenteditable]{min-height:48px}
+
+/* perguntas sim/não */
+.perguntas{border:1px solid var(--linha);border-radius:6px}
+.perg{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:10px 12px;border-top:1px solid var(--linha)}
+.perg:first-child{border-top:0}
+.perg p{margin:0;font-weight:500}
+.perg small{display:block;color:var(--cinza);font-size:11px;font-weight:400}
+.perg .det{grid-column:1/-1}
+.perg .det .rot{font-size:11px;color:var(--cinza)}
+
+/* campos editáveis */
+[contenteditable]{min-height:20px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:3px;outline:none}
+[contenteditable]:hover{background:var(--fundo)}
+[contenteditable]:focus{background:#fff;box-shadow:0 0 0 2px var(--azul)}
+[contenteditable]:empty::before{content:"—";color:var(--cinza-claro)}
+
+/* tabelas */
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--cinza);text-align:left;
+ padding:6px 8px;background:var(--fundo);border-bottom:1px solid #D9F2DE}
+td{font-size:12px;padding:6px 8px;border-bottom:1px solid var(--linha);white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top}
+tr{break-inside:avoid}
+.plano th:nth-child(1){width:88px}
+.plano th:nth-child(2),.plano th:nth-child(3){width:62px}
+.plano th:nth-child(5){width:24%}
+.plano td:nth-child(2),.plano td:nth-child(3){font-variant-numeric:tabular-nums;font-weight:500}
+th.x,td.x{width:30px;padding:2px;background:none;border-bottom-color:transparent;text-align:center;vertical-align:middle}
+.x button{padding:0 6px;line-height:18px;font-size:13px;color:var(--cinza)}
+
+/* ui-ux-pro-max: feedback 150-250ms, foco visível, nowrap em chip, números tabulares, alvo de clique maior */
+button,.chip,[contenteditable]{transition:background-color .2s,border-color .2s,box-shadow .2s}
+button:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+.chip{white-space:nowrap}
+.janela [contenteditable],.plano td:nth-child(-n+3){font-variant-numeric:tabular-nums}
+.x button{min-width:28px;min-height:28px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media screen and (max-width:1100px){
+ body{flex-direction:column;align-items:stretch;padding:12px}
+ #painel{width:auto;position:static;max-height:none}
+ #folha{width:100%;max-width:210mm;min-height:0;margin:0 auto;padding:6mm}
+ #painel fieldset{min-width:0}
+ #painel input[type=file]{max-width:100%}
+ header{flex-wrap:wrap;align-items:flex-start}
+ .tipo{text-align:left}
+ .tipo .chips{justify-content:flex-start}
+ .ident{grid-template-columns:repeat(2,1fr);gap:10px 20px}
+ .janela{grid-template-columns:repeat(2,1fr)}
+ .cartoes{grid-template-columns:1fr}
+}
+/* ---------- impressão: padrão do documento de entrega (sankhya-doc-entrega, guia Padrão Sankhya 2026) ---------- */
+.capa,.contracapa{display:none}
+@page{size:A4;margin:2cm 2.3cm}
+@page capa{margin:0}
+@media print{
+ :root{--navy900:#0C1927;--navy:#212F41;--slate:#343C50;--v:#00D666;--v-apoio:#00CD5E;--v-texto:#008F45;--cz:#888888;--cz-claro:#F3F3F3;--ln:#D9D9D9}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{display:block;padding:0;background:#fff;color:var(--navy);font-family:'Work Sans','Segoe UI',Arial,sans-serif}
+ #painel,.x{display:none}
+ #folha{width:auto;min-height:0;padding:0;box-shadow:none;border-radius:0}
+ [contenteditable]:empty::before{content:""}
+ [contenteditable]{background:none!important}
+
+ /* capa e contracapa: fundos do modelo DS v.4 em página inteira */
+ .capa,.contracapa{display:block;page:capa;position:relative;width:100%;height:297mm;overflow:hidden;color:#fff;
+  background:var(--navy900) center/cover no-repeat}
+ .capa{break-after:page}
+ .contracapa{break-before:page}
+ .capa-titulo{position:absolute;left:11%;right:11%;top:39%;display:flex;flex-direction:column;
+  font-size:32px;line-height:1.2;text-transform:uppercase;letter-spacing:.06em}
+ .capa-titulo .l1{font-weight:300;color:var(--v)}
+ .capa-titulo .l2{font-weight:600;color:#fff}
+ .capa-sub{position:absolute;left:11%;right:11%;top:56%;margin:0;font-size:14px;line-height:1.8;white-space:pre-line;color:rgba(255,255,255,.9)}
+ .capa-meta{position:absolute;left:11%;right:11%;top:77%;border-top:1px solid var(--v);padding-top:10px;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:12px;font-size:12px}
+ .capa-meta span,.contracapa-contato span{display:block;color:var(--v);font-size:9px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;margin-bottom:4px}
+ .capa-meta b{font-weight:400}
+ .contracapa .capa-titulo{top:42%}
+ .contracapa-contato{position:absolute;left:11%;top:52%;font-size:12px;line-height:1.7;white-space:pre-line}
+ .contracapa-logo{position:absolute;left:11%;top:82%}
+ .contracapa-logo .logo{height:32px;width:auto;color:#fff}
+
+ /* abertura: linha fina verde + linha semibold navy */
+ header{border-bottom:0;padding-bottom:0;margin-bottom:22px;align-items:flex-end}
+ .sobre{font-size:32px;font-weight:300;letter-spacing:.04em;color:var(--v-apoio);line-height:1.15}
+ h1{font-size:32px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--navy);line-height:1.15}
+ .tipo .rot{font-size:10.7px;font-weight:600;text-transform:uppercase;letter-spacing:.25em;color:var(--v-apoio)}
+ .chip{border-color:var(--ln);color:var(--cz);border-radius:9999px}
+ .chip::before{border-color:var(--cz)}
+ .chip:has(input:checked){background:rgba(0,214,102,.14);border-color:var(--v);color:var(--v-texto);font-weight:600}
+ .chip:has(input:checked)::before{background:var(--v-texto);border-color:var(--v-texto)}
+
+ /* identificação e janela como tabela chave/valor do "Controle do documento" */
+ .ident,.janela{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:0;margin:0;background:none;border:0;border-radius:0}
+ .ident .campo,.janela .campo{display:grid;grid-template-columns:46% 1fr;border:0;border-bottom:1px solid var(--ln);padding:0}
+ .campo .rot{background:var(--cz-claro);color:var(--navy);font-size:13px;font-weight:600;padding:8px 12px}
+ .campo [contenteditable],.janela [contenteditable]{font-size:13px;font-weight:400;padding:8px 12px}
+
+ /* títulos de seção: Título 1 do guia, número fino verde */
+ section{margin-top:34px}
+ h2{font-size:22.7px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--navy);gap:18px;margin-bottom:14px}
+ h2::after{display:none}
+ h2 .n{background:none;padding:0;font-size:22.7px;font-weight:300;letter-spacing:0;color:var(--v-apoio)}
+
+ /* impacto, pré-requisitos e observações como caixa de nota */
+ .cartoes{grid-template-columns:1fr;gap:10px;margin-top:22px}
+ .cartao{border:0;border-left:6px solid var(--v);border-radius:0;background:var(--cz-claro);padding:12px 20px}
+ .cartao h3{font-size:10.7px;letter-spacing:.2em;color:var(--v-apoio)}
+ .cartao [contenteditable]{min-height:0}
+
+ /* perguntas como o checklist do modelo */
+ .perguntas{border:1px solid var(--ln);border-radius:0}
+ .perg{border-top-color:var(--ln)}
+ .perg:nth-child(even){background:var(--cz-claro)}
+ .perg small{color:var(--slate)}
+
+ /* tabelas de dados: cabeçalho navy, linhas alternadas */
+ table{font-size:13px}
+ th{background:var(--navy);color:#fff;font-size:12px;letter-spacing:0;padding:8px 12px;border:0}
+ td{font-size:13px;padding:8px 12px;border-bottom:1px solid var(--ln)}
+ tbody tr:nth-child(even) td{background:var(--cz-claro)}
+ .plano th:nth-child(1){width:104px}
+ .plano th:nth-child(2),.plano th:nth-child(3){width:78px}
+ .plano td:nth-child(-n+3){white-space:nowrap}
+ [data-t=contatos] th:nth-child(1){width:20%}
+ [data-t=contatos] th:nth-child(2){width:17%}
+ [data-t=contatos] th:nth-child(3){width:10%}
+ [data-t=contatos] th:nth-child(4){width:16%}
+ [data-t=contatos] th,[data-t=contatos] td{padding:8px;font-size:12px;overflow-wrap:normal}
+ [data-t=contatos] th{font-size:11px}
+ [data-t=contatos] td:nth-child(n+2){white-space:nowrap}
+ /* tabela longa quebra entre páginas: o cabeçalho (thead) se repete e nenhuma linha é cortada ao meio */
+ thead{display:table-header-group}
+
+ /* título em uma linha, tipo de RDM abaixo */
+ header{flex-direction:column;align-items:flex-start;gap:14px}
+ .tipo{text-align:left}
+ .tipo .chips{justify-content:flex-start}
+
+ /* deixa as seções quebrarem entre páginas; só cada pergunta fica inteira */
+ section{break-inside:auto}
+ .perg,.cartao{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<aside id="painel">
+ <div class="topo"><strong>RDM</strong><span>Edite direto na folha. Para refazer os planos, rode de novo a skill sankhya-rdm.</span>
+  <button id="gerarPdf" type="button" onclick="window.print()">🖨️ Gerar PDF</button>
+  <p class="dica">No diálogo: destino "Salvar como PDF" e, em "Mais definições", desmarque "Cabeçalhos e rodapés".</p></div>
+ <fieldset><legend>Componente</legend>
+  <label for="addon">Nome (add-on, módulo ou script)</label><input id="addon">
+  <label for="vNova">Versão nova</label><input id="vNova">
+  <label for="vAtual">Versão atual (usada no retorno)</label><input id="vAtual">
+  <label for="resp">Responsável pelo deploy (contato da contracapa)</label><input id="resp">
+ </fieldset>
+ <fieldset><legend>Arquivo</legend>
+  <label for="logoArq">Logo (opcional)</label><input type="file" id="logoArq" accept="image/*">
+  <label for="importar">Abrir JSON</label><input type="file" id="importar" accept=".json">
+  <div class="acoes" style="margin-top:12px"><button id="exportar">Salvar JSON</button></div>
+ </fieldset>
+</aside>
+
+
+<!-- Capa e contracapa: só na impressão, no padrão do documento de entrega (skill sankhya-doc-entrega) -->
+<div class="capa" aria-hidden="true">
+ <div class="capa-titulo"><span class="l1">Requisição</span><span class="l1">de mudança</span><span class="l2" id="capaProjeto"></span></div>
+ <p class="capa-sub" id="capaSub"></p>
+ <div class="capa-meta">
+  <div><span>Cliente</span><b id="capaCliente"></b></div><div><span>Data proposta</span><b id="capaData"></b></div>
+  <div><span>Início</span><b id="capaInicio"></b></div><div><span>Solicitante</span><b id="capaSolic"></b></div>
+ </div>
+</div>
+
+<main id="folha">
+ <header>
+  <div class="marca"><img id="logo" alt="" hidden>
+   <div><div class="sobre">Formulário RDM</div><h1>Requisição de Mudança</h1></div></div>
+  <div class="tipo"><span class="rot">Tipo de RDM</span>
+   <div class="chips">
+    <label class="chip"><input type="checkbox" data-k="basica" checked>Básica</label>
+    <label class="chip"><input type="checkbox" data-k="emerg">Emergencial</label>
+    <label class="chip"><input type="checkbox" data-k="modelo">Modelo</label>
+    <label class="chip"><input type="checkbox" data-k="retif">Retificadora</label>
+   </div></div>
+ </header>
+
+ <div class="ident">
+  <div class="campo"><span class="rot">Solicitante</span><div contenteditable data-k="solicitante"></div></div>
+  <div class="campo"><span class="rot">Cliente</span><div contenteditable data-k="cliente"></div></div>
+  <div class="campo"><span class="rot">Plataforma / sistema</span><div contenteditable data-k="plataforma"></div></div>
+  <div class="campo"><span class="rot">Emitida em</span><div contenteditable data-k="emissao"></div></div>
+ </div>
+
+ <div class="janela">
+  <div class="campo"><span class="rot">Data proposta</span><div contenteditable data-k="dataProp"></div></div>
+  <div class="campo"><span class="rot">Início</span><div contenteditable data-k="inicio"></div></div>
+  <div class="campo"><span class="rot">Duração sem fallback</span><div contenteditable data-k="durSem"></div></div>
+  <div class="campo"><span class="rot">Duração com fallback</span><div contenteditable data-k="durCom"></div></div>
+  <div class="campo"><span class="rot">Indisponibilidade</span><div contenteditable data-k="indisp"></div></div>
+ </div>
+
+ <section><h2><span class="n">01</span>Objetivo da mudança</h2><table data-t="objetivo"></table></section>
+
+ <div class="cartoes">
+  <div class="cartao"><h3>Impacto da não execução</h3><div contenteditable data-k="impacto"></div></div>
+  <div class="cartao"><h3>Pré-requisitos</h3><div contenteditable data-k="prereq"></div></div>
+  <div class="cartao"><h3>Observações</h3><div contenteditable data-k="obs"></div></div>
+ </div>
+
+ <section><h2><span class="n">02</span>Serviços, backup e documentação</h2>
+  <div class="perguntas">
+   <div class="perg">
+    <p>Afeta a monitoração?<small>Se sim, descreva os itens a inserir ou remover.</small></p>
+    <div class="chips"><label class="chip"><input type="radio" name="mon" data-k="monS">Sim</label><label class="chip"><input type="radio" name="mon" data-k="monN" checked>Não</label></div>
+    <div class="det"><div contenteditable data-k="monItens"></div></div>
+   </div>
+   <div class="perg">
+    <p>A janela coincide com o schedule de backups?<small>Se sim, negocie a janela técnica com a operação.</small></p>
+    <div class="chips"><label class="chip"><input type="radio" name="bkp" data-k="bkpS">Sim</label><label class="chip"><input type="radio" name="bkp" data-k="bkpN" checked>Não</label></div>
+   </div>
+   <div class="perg">
+    <p>Afeta documentação?<small>Se sim, marque os documentos a alterar.</small></p>
+    <div class="chips"><label class="chip"><input type="radio" name="doc" data-k="docS">Sim</label><label class="chip"><input type="radio" name="doc" data-k="docN" checked>Não</label></div>
+    <div class="det chips">
+     <label class="chip"><input type="checkbox" data-k="d1">Dados gerais</label><label class="chip"><input type="checkbox" data-k="d2">Mapa de rede</label>
+     <label class="chip"><input type="checkbox" data-k="d3">Mapa de SAN</label><label class="chip"><input type="checkbox" data-k="d5">DOC.SH</label>
+     <label class="chip"><input type="checkbox" data-k="d6">Política de backup</label><label class="chip"><input type="checkbox" data-k="d7">Monitoração</label>
+     <label class="chip"><input type="checkbox" data-k="d8">Inventário de servidores</label><label class="chip"><input type="checkbox" data-k="d4">Outros</label>
+    </div>
+   </div>
+   <div class="perg">
+    <p>Outros serviços e sistemas afetados</p>
+    <div class="det"><div contenteditable data-k="outros"></div></div>
+   </div>
+  </div>
+ </section>
+
+ <section><h2><span class="n">03</span>Plano de trabalho</h2><table class="plano" data-t="trabalho"></table></section>
+ <section><h2><span class="n">04</span>Plano de retorno</h2><table class="plano" data-t="retorno"></table></section>
+ <section><h2><span class="n">05</span>Validação da mudança</h2><table class="plano" data-t="validacao"></table></section>
+ <section><h2><span class="n">06</span>Documentação atualizada</h2><table data-t="docs"></table></section>
+ <section><h2><span class="n">07</span>Acionamentos</h2><table data-t="contatos"></table></section>
+</main>
+
+<div class="contracapa" aria-hidden="true">
+ <div class="capa-titulo"><span class="l1">Obrigado.</span><span class="l2">Dúvidas? Fale com a gente.</span></div>
+ <div class="contracapa-contato"><span>Delivery Service Tech</span><div id="capaContato"></div></div>
+ <div class="contracapa-logo"><!--LOGO--></div>
+</div>
+
+<script type="application/json" id="dados">{}</script>
+<script>
+const $=id=>document.getElementById(id);
+const PLANO=['Data','Início','Término','Tarefa','Responsável'];
+const COLS={objetivo:['Objeto da operação'],trabalho:PLANO,retorno:PLANO,validacao:PLANO,
+ docs:['Nome do documento','Responsável pela alteração'],
+ contatos:['Atuação','Responsável','Telefone','Celular / rádio','E-mail']};
+// Os planos vêm prontos do montar_rdm.py, embutidos em #dados; a página só edita, salva e imprime.
+const DADOS=JSON.parse(document.getElementById('dados').textContent||'{}');
+// uma chave por arquivo, para duas RDMs abertas no mesmo navegador não se sobreporem
+const CHAVE='rdm:'+location.pathname;
+
+function linha(t,v=[]){
+ const tr=document.createElement('tr');
+ COLS[t].forEach((_,i)=>{const td=document.createElement('td');td.contentEditable='plaintext-only';td.textContent=v[i]||'';tr.append(td)});
+ const x=document.createElement('td');x.className='x';
+ const b=document.createElement('button');b.textContent='×';b.title='Remover linha';b.setAttribute('aria-label','Remover linha');b.tabIndex=-1;
+ b.onclick=()=>{tr.remove();salvar()};x.append(b);tr.append(x);return tr;
+}
+function tabela(t,linhas){
+ const el=document.querySelector(`[data-t="${t}"]`);el.innerHTML='';
+ const h=el.createTHead().insertRow();const corpo=el.createTBody();
+ COLS[t].forEach(c=>{const th=document.createElement('th');th.textContent=c;h.append(th)});
+ const x=document.createElement('th');x.className='x';
+ const b=document.createElement('button');b.textContent='+';b.title='Adicionar linha';b.setAttribute('aria-label','Adicionar linha');
+ b.onclick=()=>{corpo.append(linha(t));salvar()};x.append(b);h.append(x);
+ linhas.forEach(v=>corpo.append(linha(t,v)));
+}
+const lerTabela=t=>[...document.querySelector(`[data-t="${t}"]`).rows].slice(1)
+ .map(r=>[...r.cells].slice(0,-1).map(c=>c.innerText.trim()));
+
+function estado(){
+ const s={gerado:DADOS.gerado||'',campos:{},painel:{},tabelas:{},logo:$('logo').getAttribute('src')||''};
+ document.querySelectorAll('[data-k]').forEach(e=>s.campos[e.dataset.k]=e.matches('input')?e.checked:e.innerText);
+ document.querySelectorAll('#painel input:not([type=file])').forEach(e=>s.painel[e.id]=e.type==='checkbox'?e.checked:e.value);
+ Object.keys(COLS).forEach(t=>s.tabelas[t]=lerTabela(t));
+ return s;
+}
+function aplicar(s){
+ document.querySelectorAll('[data-k]').forEach(e=>{const v=s.campos?.[e.dataset.k];if(v===undefined)return;
+  if(e.matches('input'))e.checked=!!v;else e.textContent=v.trim()?v:''});
+ Object.entries(s.painel||{}).forEach(([id,v])=>{const e=$(id);if(!e||e.type==='file')return;
+  if(e.type==='checkbox')e.checked=!!v;else e.value=v});
+ Object.keys(COLS).forEach(t=>tabela(t,s.tabelas?.[t]||[]));
+ // compatível com JSON da versão anterior, em que o objetivo era um campo de texto
+ if(!s.tabelas?.objetivo?.length)tabela('objetivo',[[s.campos?.objetivo||'']]);
+ logo(s.logo);
+ preencherCapa();
+}
+function logo(src){const l=$('logo');if(/^data:image\//.test(src||'')){l.src=src;l.hidden=false}else{l.removeAttribute('src');l.hidden=true}}
+function salvar(){preencherCapa();try{localStorage.setItem(CHAVE,JSON.stringify(estado()))}catch(e){}}
+
+// Capa e contracapa da impressão espelham os campos da folha.
+function preencherCapa(){
+ const campo=k=>document.querySelector(`[data-k="${k}"]`).innerText.trim();
+ const objetivos=lerTabela('objetivo').map(l=>l[0]).filter(Boolean);
+ $('capaProjeto').textContent=[$('addon').value,$('vNova').value].filter(Boolean).join(' · ')||objetivos[0]||'';
+ $('capaSub').textContent=objetivos.join('\n');
+ $('capaCliente').textContent=campo('cliente');$('capaData').textContent=campo('dataProp');
+ $('capaInicio').textContent=campo('inicio');$('capaSolic').textContent=campo('solicitante');
+ // contato: a linha de Acionamentos do responsável pelo deploy; sem ela, a primeira com telefone ou e-mail
+ const nome=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+ const contatos=lerTabela('contatos');
+ const c=contatos.find(l=>$('resp').value&&nome(l[1])===nome($('resp').value))||contatos.find(l=>l[2]||l[3]||l[4])||[];
+ $('capaContato').textContent=[c[1],c[4],c[3]||c[2]].filter(Boolean).join('\n');
+}
+
+$('exportar').onclick=()=>{const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(estado(),null,1)],{type:'application/json'}));
+ a.download=`RDM_${$('addon').value||'addon'}_${$('vNova').value||''}.json`.replace(/[^\w.-]+/g,'_');a.click()};
+$('importar').onchange=async e=>{try{aplicar(JSON.parse(await e.target.files[0].text()));salvar()}catch(x){alert('JSON inválido.')}e.target.value=''};
+$('logoArq').onchange=e=>{const r=new FileReader();r.onload=()=>{logo(r.result);salvar()};r.readAsDataURL(e.target.files[0])};
+window.onbeforeprint=()=>{preencherCapa();// o título vira o nome sugerido do PDF, como na skill ("Evidências de Entrega — <nome> <versão>")
+ document.title=['Requisição de Mudança —',$('addon').value,$('vNova').value].filter(Boolean).join(' ')};
+document.addEventListener('input',salvar);
+document.addEventListener('change',salvar);
+document.querySelector('[data-t="objetivo"]').addEventListener('keydown',e=>{
+ const tr=e.target.closest('tr');
+ if(e.key!=='Tab'||e.shiftKey||e.target.tagName!=='TD'||tr.nextElementSibling||!e.target.innerText.trim())return;
+ e.preventDefault();const nova=linha('objetivo');tr.parentNode.append(nova);nova.cells[0].focus();salvar();
+});
+
+Object.keys(COLS).forEach(t=>tabela(t,t==='objetivo'?[['']]:[]));
+// edição salva no navegador vale enquanto for do mesmo arquivo gerado; um arquivo regerado traz dados novos
+let salvo=null;try{salvo=JSON.parse(localStorage.getItem(CHAVE))}catch(e){}
+const inicial=salvo&&salvo.gerado===(DADOS.gerado||'')?salvo:DADOS;
+if(inicial.campos||inicial.tabelas)aplicar(inicial);
+</script>
+</body>
+</html>

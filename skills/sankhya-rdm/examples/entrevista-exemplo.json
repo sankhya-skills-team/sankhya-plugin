@@ -1,0 +1,32 @@
+{
+ "tipo": "addon",
+ "componente": "COTAÇÃO ANALITICA",
+ "versao_nova": "HTML5",
+ "versao_atual": "FLEX",
+ "cliente": "CLIENTE EXEMPLO LTDA",
+ "solicitante": "Maria Souza",
+ "tipo_rdm": "basica",
+ "data": "2026-12-16",
+ "hora": "09:30",
+ "objetivo": ["SUBSTITUIÇÃO DO ADDON COTAÇÃO ANALITICA FLEX POR HTML5"],
+ "para_aplicacao": true,
+ "publicar_com_aplicacao_no_ar": true,
+ "script_banco": false,
+ "responsaveis": {"deploy": "JOÃO SILVA", "aplicacao": "MARIA SOUZA", "banco": "MARIA SOUZA", "validacao": "PEDRO LIMA"},
+ "passos_extras": [
+  {"tarefa": "Executa importação da TSICFG dos usuários para a nova tela", "minutos": 10,
+   "responsavel": "JOÃO SILVA", "reversao": ""}
+ ],
+ "impacto": "",
+ "observacoes": "",
+ "monitoracao": {"afeta": true, "itens": "O TIME DE DEV DA SANKHYA ESTARÁ A POSTOS PARA QUALQUER EVENTUAL PROBLEMA DETECTADO"},
+ "coincide_backup": false,
+ "documentacao": {"afeta": false, "itens": []},
+ "outros": "",
+ "docs": [{"documento": "DOCUMENTAÇÃO TECNICA", "responsavel": "JOÃO SILVA"}],
+ "contatos": [
+  {"atuacao": "", "nome": "Maria Souza"},
+  {"atuacao": "", "nome": "Pedro Lima"},
+  {"atuacao": "Desenvolvedor Responsável", "nome": "João Silva", "celular": "(00) 00000-0000", "email": "nome.sobrenome@sankhya.com.br"}
+ ]
+}
