@@ -92,6 +92,12 @@ h2::after{content:"";flex:1;height:1px;background:var(--linha);align-self:center
 .perg small{display:block;color:var(--cinza);font-size:11px;font-weight:400}
 .perg .det{grid-column:1/-1}
 .perg .det .rot{font-size:11px;color:var(--cinza)}
+/* documentos de infraestrutura: lista explicada, visível só quando a resposta é "Sim" */
+.docs-lista{display:none;grid-template-columns:1fr 1fr;gap:6px 16px;margin-top:4px}
+.perg:has([data-k=docS]:checked) .docs-lista{display:grid}
+.doc-item{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:start;cursor:pointer;padding:4px 0}
+.doc-item input{margin:3px 0 0}
+.doc-item small{grid-column:2;color:var(--cinza);font-size:11px;line-height:1.4}
 
 /* campos editáveis */
 [contenteditable]{min-height:20px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:3px;outline:none}
@@ -224,6 +230,8 @@ button:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
  /* deixa as seções quebrarem entre páginas; só cada pergunta fica inteira */
  section{break-inside:auto}
  .perg,.cartao{break-inside:avoid}
+ .doc-item:not(:has(input:checked)){display:none}
+ .doc-item input{accent-color:var(--v-texto)}
 }
 </style>
 </head>
@@ -304,13 +312,18 @@ button:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
     <div class="chips"><label class="chip"><input type="radio" name="bkp" data-k="bkpS">Sim</label><label class="chip"><input type="radio" name="bkp" data-k="bkpN" checked>Não</label></div>
    </div>
    <div class="perg">
-    <p>Afeta documentação?<small>Se sim, marque os documentos a alterar.</small></p>
+    <p>Afeta documentação de infraestrutura?<small>Se sim, marque os documentos que a operação precisa atualizar.</small></p>
     <div class="chips"><label class="chip"><input type="radio" name="doc" data-k="docS">Sim</label><label class="chip"><input type="radio" name="doc" data-k="docN" checked>Não</label></div>
-    <div class="det chips">
-     <label class="chip"><input type="checkbox" data-k="d1">Dados gerais</label><label class="chip"><input type="checkbox" data-k="d2">Mapa de rede</label>
-     <label class="chip"><input type="checkbox" data-k="d3">Mapa de SAN</label><label class="chip"><input type="checkbox" data-k="d5">DOC.SH</label>
-     <label class="chip"><input type="checkbox" data-k="d6">Política de backup</label><label class="chip"><input type="checkbox" data-k="d7">Monitoração</label>
-     <label class="chip"><input type="checkbox" data-k="d8">Inventário de servidores</label><label class="chip"><input type="checkbox" data-k="d4">Outros</label>
+    <!-- só aparece com "Sim"; na impressão, só os documentos marcados -->
+    <div class="det docs-lista">
+     <label class="doc-item"><input type="checkbox" data-k="d1"><b>Dados gerais</b><small>Ficha do ambiente: servidores, IPs, versões, acessos e responsáveis.</small></label>
+     <label class="doc-item"><input type="checkbox" data-k="d2"><b>Mapa de rede</b><small>Diagrama de rede: servidores, firewalls, portas e VLANs.</small></label>
+     <label class="doc-item"><input type="checkbox" data-k="d3"><b>Mapa de SAN</b><small>Armazenamento em rede (Storage Area Network): volumes, discos e qual servidor usa cada um.</small></label>
+     <label class="doc-item"><input type="checkbox" data-k="d5"><b>DOC.SH</b><small>Documentação dos scripts shell (.sh) de operação do servidor: iniciar, parar e rotinas agendadas.</small></label>
+     <label class="doc-item"><input type="checkbox" data-k="d6"><b>Política de backup</b><small>O que entra no backup, frequência, retenção e janela.</small></label>
+     <label class="doc-item"><input type="checkbox" data-k="d7"><b>Monitoração</b><small>Serviços monitorados, alertas e limites (Zabbix, Nagios e similares).</small></label>
+     <label class="doc-item"><input type="checkbox" data-k="d8"><b>Inventário de servidores</b><small>Lista das máquinas: hardware, sistema operacional e função.</small></label>
+     <label class="doc-item"><input type="checkbox" data-k="d4"><b>Outros</b><small>Documento fora desta lista; descreva em "Outros serviços e sistemas afetados".</small></label>
     </div>
    </div>
    <div class="perg">

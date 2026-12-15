@@ -23,6 +23,8 @@ Gera a RDM de uma mudança em produção Sankhya: deploy de **add-on**, de **mó
    | 4. Pessoas | quem faz o deploy, quem para/inicia a aplicação, quem cuida do banco, quem valida; acionamentos com atuação, telefone e e-mail | `responsaveis`, `contatos[]` |
    | 5. Impacto | afeta monitoração (o quê)? coincide com o backup? afeta documentação (quais)? outros sistemas, impacto da não execução, observações, documentação a atualizar | `monitoracao`, `coincide_backup`, `documentacao`, `outros`, `impacto`, `observacoes`, `docs[]` |
 
+   "Afeta documentação" trata de documentos de **infraestrutura** mantidos pela operação do cliente; em deploy de add-on, módulo ou script a resposta quase sempre é não. Se for sim, os itens de `documentacao.itens` são: `dados_gerais` (ficha do ambiente: servidores, IPs, versões, acessos), `mapa_rede` (diagrama de rede, firewalls, portas), `mapa_san` (armazenamento em rede: volumes e discos), `doc_sh` (scripts shell `.sh` de operação do servidor), `politica_backup` (o que entra no backup, frequência, retenção), `monitoracao` (serviços monitorados e alertas), `inventario` (lista de servidores) e `outros`.
+
    Mostre as durações padrão (tabela abaixo) e pergunte só se alguma muda. Passo extra sem reversão: pergunte uma vez se precisa de reversão; se não, siga.
 3. **Gravar `entrevista.json` no scratchpad** da sessão (é insumo, não artefato). Em `saida`, a pasta da RDM no projeto. Contrato em `examples/entrevista-exemplo.json`.
 4. **Montar:**
